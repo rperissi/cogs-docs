@@ -2,7 +2,7 @@
 
 *Architecture, registers, protocol, firmware, and hardware of the CoGS card.*
 
-Describes firmware 1.51 (11/29/2026). Manual revision 40, built 2026-11-29.
+Describes firmware 1.51 (11/29/2026). Manual revision 41, built 2026-11-29.
 
 This is the complete book as one Markdown file, the same text as the HTML and PDF editions at https://a2cogs.com/docs/ (`techref.html`, and the PDF linked there). It exists for people who want to feed the book to an AI assistant or keep it beside their own code; `https://a2cogs.com/llms.txt` indexes this and the other CoGS documents. Bug reports, technical questions and corrections to info@a2cogs.com.
 
@@ -49,6 +49,7 @@ Code examples are 65816 assembly in Merlin and ca65 syntax, ORCA/C, or cc65 C, a
 | 38 | 1.50 | No change to this book. Its revision number keeps step with the Owner's Manual. |
 | 39 | 1.50 | No change to this book. Its revision number keeps step with the Owner's Manual. |
 | 40 | 1.51 | Raw sockets hold received data for a slow host, and an overrun is an ERROR event with BUF_OVERRUN (Chapters 4 and 5, Appendix A). STREAM_READ flag bit 3, TITLE, and the song titles a station sends (Chapter 4). The card rejoins its saved network (Chapter 5). A block read with no answer for 8 seconds, and credits on the boot manifests (Chapter 6). A tool set put in with SetTSPtr is gone after TLShutDown, and the desk accessory puts it back (Chapter 7). The `need` field, the `m` parameter and the `n2`, `n3` hub counts (Appendix B). |
+| 41 | 1.51 | The local catalog takes `m` and serves the `n2`, `n3` hub counts from Image Manager 1.11 and ACIM 0.5 (Appendix B). |
 
 : Book revisions
 
@@ -776,7 +777,7 @@ For each nonce from nonce_start, the card computes double SHA-256 of the header 
 
 | Offset | Size | Field |
 |:---|:---|:------------------------------------------|
-| 0 | 1 | result: 0 found, 1 exhausted, 2 cancelled |
+| 0 | 1 | result: 0 found, 1 exhausted, 2 canceled |
 | 1 | 4 | winning_nonce |
 | 5 | 4 | hashes_done |
 
@@ -1278,7 +1279,7 @@ From 1.29 VOL_EJECT drops the live volume and marks the unit's eject pending; th
 
 Three things count as a boot. A bus RESET (power switch, Control-Reset, MAME's reset) resets the session and clears the pending set before any frame. BOOT_PICK, the slot ROM's first frame when the card is the boot device, and the boot-time CONFIG do the same. SP_SCAN (firmware 1.30) covers the remaining case: GS/OS's Restart from the "You may now switch off" screen is a software reset (`restart_system`: `sta $C068`, `jmp $FA62`) with no RESET on the bus, so a card in a slot other than the boot slot used to see the new boot's first per-unit STATUS as a Finder poll and remove the mounts. The ROM now sends SP_SCAN from the SmartPort unit-0 STATUS, the device-count call GS/OS's driver generation (`sp_unit0`) and ProDOS 8's slot scan make once, before any per-unit call, and never again on a running desktop. Restart-with-eject (OSShutdown flag bit 2) lands on the same side: the reboot lifts it.
 
-The pending flag is per unit, never persisted, cleared for one unit when its mount changes (including that removal) and for all units by a boot. While it is set the unit reads offline to the host whatever the stored table says. A false boot marker (a utility issuing a unit-0 STATUS inside the fraction of a second between a Finder Eject and GS/OS's poll) would keep a mount the user meant to remove, the pre-1.23 behaviour; no software is known to do that.
+The pending flag is per unit, never persisted, cleared for one unit when its mount changes (including that removal) and for all units by a boot. While it is set the unit reads offline to the host whatever the stored table says. A false boot marker (a utility issuing a unit-0 STATUS inside the fraction of a second between a Finder Eject and GS/OS's poll) would keep a mount the user meant to remove, the pre-1.23 behavior; no software is known to do that.
 
 ### Share write-protect poll and dismount
 
@@ -2504,14 +2505,14 @@ Image Manager 1.9 and ACIM 0.3 can hold a downloaded copy of the a2cogs disk cat
 | Request | Response |
 |:------------------------------------------------------------|:------------------------------------------------------------|
 | `GET /cogs-volumes.json` | The share's own page 1. Its head carries `"cogslocal": N`, the number of titles in the copy, when the share has one. The card reads the count for the C row from here. |
-| `GET /cogs-local/cogs-hub.json` | The category hub in the a2cogs shape (`total`, `total8`, `totalgs`, `cats` by letter), with `"hub": "CoGS Catalog Local R/W"`. 404 when the share has no copy. |
+| `GET /cogs-local/cogs-hub.json` | The category hub in the a2cogs shape (`total`, `total8`, `totalgs`, `cats` by letter), with `"hub": "CoGS Catalog Local R/W"`. Image Manager 1.11 and ACIM 0.5 add `total2`, `total3`, `n2` and `n3`. 404 when the share has no copy. |
 | `GET /cogs-local/cogs-volumes.json`, `-N.json` | The A to Z pages, 18 entries a page. |
-| `GET /cogs-local/search?q=&cat=&host=&p=` | Search and category lists, same parameters as the a2cogs search. |
+| `GET /cogs-local/search?q=&cat=&host=&m=&p=` | Search and category lists, same parameters as the a2cogs search. `m` is honored from Image Manager 1.11 and ACIM 0.5; an older share ignores it and answers with every 8-bit entry. |
 | `GET`, `HEAD`, `PUT` on `/cogs-local/disks/<file>` | A disk image of the copy, with ranges, the write rule and the `X-CoGS-Writable` and `X-CoGS-Poll` headers of any share image. |
 
 : Local catalog requests
 
-Entries carry `"source": "local"`, `"readonly"` from the share's writable setting, and the a2cogs fields (`cat`, `host`, `in`, `boot`, `cover`). `url` points at the share's own `/cogs-local/disks/` copy; `cover` still points at a2cogs.com.
+Entries carry `"source": "local"`, `"readonly"` from the share's writable setting, and the a2cogs fields (`cat`, `host`, `in`, `boot`, `cover`). `need` is not sent; the share applies it when a request carries `m`. `url` points at the share's own `/cogs-local/disks/` copy; `cover` still points at a2cogs.com.
 
 ```json
 { "pages": 136, "total": 2446, "next": "cogs-volumes-2.json", "volumes": [

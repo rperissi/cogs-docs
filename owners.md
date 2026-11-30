@@ -2,7 +2,7 @@
 
 *Installing and using the CoGS card in an Apple II.*
 
-Describes firmware 1.51 (11/29/2026). Manual revision 40, built 2026-11-29.
+Describes firmware 1.51 (11/29/2026). Manual revision 41, built 2026-11-29.
 
 This is the complete book as one Markdown file, the same text as the HTML and PDF editions at https://a2cogs.com/docs/ (`owners.html`, and the PDF linked there). It exists for people who want to feed the book to an AI assistant or keep it beside their own code; `https://a2cogs.com/llms.txt` indexes this and the other CoGS documents. Bug reports, technical questions and corrections to info@a2cogs.com.
 
@@ -47,6 +47,7 @@ Keys you press are written as they appear on the keyboard: Return, Esc, the arro
 | 38 | 1.50 | CoGS Web 1.03: the arrow keys move a cursor through a typed address or text box, and on the IIGS a click in the address puts the cursor there (Chapter 11). CoGS Boot + Squeezer has CoGS Web on it (Chapter 11). |
 | 39 | 1.50 | K and J move up and down in the card's menus on an Apple ][ and a ][+, which have no Up and Down arrow keys (Chapters 2 and 4). |
 | 40 | 1.51 | The radio's Now Playing page shows the song and artist a station sends (Chapter 6). On an Apple ][ and a ][+ the Left and Right arrows move up and down, and Browse Disks lists what runs on the machine the card is in (Chapters 2 and 4). The card rejoins Wi-Fi after the network drops, with J on the Wi-Fi page to try at once, and Card Status marks an address another machine is using (Chapters 4 and 13). CoGS Web says what a file is before saving one a IIGS cannot use (Chapter 11). A disk read that gets no answer (Chapter 13). |
+| 41 | 1.51 | Image Manager 1.11 remembers Start and Stop Sharing and starts the share when it opens. Lists for an Apple ][+ and an unenhanced //e from CoGS Catalog Local R/W need Image Manager 1.11 or ACIM 0.5 (Chapter 10). |
 
 : Manual revisions
 
@@ -963,6 +964,8 @@ Without ffmpeg, only `.pcm` audio is shared. Without python3 plus numpy and Pill
 2. Click **Start Sharing**. Conversion of new audio and pictures runs in the background. A row stays dim until it is ready.
 3. Copy the URL the window shows, for example `http://192.168.1.50:8271/`.
 
+From Image Manager 1.11 the Start Sharing and Stop Sharing button is remembered. When the program opens it starts sharing by itself if sharing was on the last time, so a Mac that restarts after a crash or a power cut and reopens the program has the share up again with nobody at the keyboard. If the library is on an external or network drive that has not mounted yet, the program looks for it every 5 seconds for 5 minutes and starts sharing when it is there. Earlier versions always open with sharing stopped. To have the program open after a restart, add it to Login Items in System Settings.
+
 The program builds the catalogs the card already understands. Bootable disks get a B in Browse. Writes go back into existing disk images only. **Writable** is a switch; turn it off if you do not want that.
 
 The **File Types** row at the top of the window lists what the share accepts: `.po`, `.hdv` and `.2mg` disk images in ProDOS order up to 32 MB (not `.dsk` or `.woz`), the audio types, and the picture types. The tables later in this chapter have the detail.
@@ -1063,6 +1066,8 @@ The card remembers the sources across restarts. Save a row empty to remove Your 
 
 It stays apart from your library. Your own folders are still **Your source**; this is a second section in the sidebar with a folder of its own. Requires Image Manager 1.9 (or ACIM 0.3) and firmware 1.42.
 
+On an Apple ][, a ][+ and an unenhanced //e the card lists only the titles that machine can run (Chapter 4). For the local copy that needs firmware 1.51 with Image Manager 1.11 or ACIM 0.5, and a sync after you install it. With an older Image Manager or ACIM those machines see every 8-bit title in the copy, including ones that need a //e.
+
 ![CoGS Catalog Local R/W in Image Manager](https://a2cogs.com/docs/img/shots/imagemanager-local-catalog.png){width=100%}
 
 ### Downloading it
@@ -1133,13 +1138,13 @@ A folder named `files` inside your library is for single documents, not disk ima
 
 ## ACIM, the text edition
 
-The Mac app needs macOS 12 or later. For every other machine there is **ACIM**, the text edition: the same share as one Python program with a text screen, on the Downloads page as `cim-text`. It speaks the same protocol as the Mac app, so the card cannot tell the two apart; Browse, Your Source, Writable, the lock badge, Bonjour, the `files` folder and the eject-when-gone behaviour above all apply.
+The Mac app needs macOS 12 or later. For every other machine there is **ACIM**, the text edition: the same share as one Python program with a text screen, on the Downloads page as `cim-text`. It speaks the same protocol as the Mac app, so the card cannot tell the two apart; Browse, Your Source, Writable, the lock badge, Bonjour, the `files` folder and the eject-when-gone behavior above all apply.
 
 It runs on a Mac from 10.4 Tiger onward (PowerPC or Intel), on Linux, a Raspberry Pi, a NAS with Python, and on Windows 10 or 11 with Python 3 installed. The zip holds **CIM Text** (an app for Macs on 10.13 or later, signed and notarized), **CIM Text.command** (older Macs), `cim-text.sh` (Linux) and `cim-text.bat` (Windows). Each one opens a terminal window and asks for your disk image folder the first time, or uses a folder named `Disk Images` placed next to it. Leopard and later Macs have Python on board; Tiger needs the 2.7 installer from python.org; Windows gets Python from python.org or the Microsoft Store.
 
 ![ACIM, the text edition](https://a2cogs.com/docs/img/shots/acim-tui.png){width=100%}
 
-The screen shows the **Image Source URL** to type on the card (or press S on the card's Image Source page to find it), the folder tree with `][` on the folders the card shows as categories, the items in the selected folder with a B on the ones that boot, and a log of what the card is fetching. Keys: **Tab** between the tree and the list, arrows to move, **C** marks or unmarks a folder as a category, **P** prefixes subfolder names inside a category, **W** flips Writable, **B** starts or stops sharing, **R** rescans, **L** shows the full log, **?** help, **Q** quits.
+The screen shows the **Image Source URL** to type on the card (or press S on the card's Image Source page to find it), the folder tree with `][` on the folders the card shows as categories, the items in the selected folder with a B on the ones that boot, and a log of what the card is fetching. Keys: **Tab** between the tree and the list, arrows to move, **C** marks or unmarks a folder as a category, **P** prefixes subfolder names inside a category, **W** flips Writable, **B** starts or stops sharing (ACIM starts with sharing on every time it runs), **R** rescans, **L** shows the full log, **?** help, **Q** quits.
 
 CoGS Catalog Local R/W works the same way in ACIM 0.3 or later. **M** downloads the catalog the first time and jumps to its section after that. **S** syncs, **X** resets the selected disk image or all of Yours (Local), **O** sorts by name or by status, and **D** removes the copy after asking twice. In the lists `*` is Yours (Local), `!` is Newer on a2cogs and `+` is Added (Local). `--local-dir` puts the copy in a folder you name, and `--no-auto-sync` leaves syncing to the S key. In line mode the same commands start with `m`: `m download`, `m sync`, `m list`, `m reset`, `m remove`.
 
