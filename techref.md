@@ -2,7 +2,7 @@
 
 *Architecture, registers, protocol, firmware, and hardware of the CoGS card.*
 
-Describes firmware 1.51 (11/29/2026). Manual revision 41, built 2026-11-29.
+Describes firmware 1.51 (11/29/2026). Manual revision 42, built 2026-11-30.
 
 This is the complete book as one Markdown file, the same text as the HTML and PDF editions at https://a2cogs.com/docs/ (`techref.html`, and the PDF linked there). It exists for people who want to feed the book to an AI assistant or keep it beside their own code; `https://a2cogs.com/llms.txt` indexes this and the other CoGS documents. Bug reports, technical questions and corrections to info@a2cogs.com.
 
@@ -50,6 +50,7 @@ Code examples are 65816 assembly in Merlin and ca65 syntax, ORCA/C, or cc65 C, a
 | 39 | 1.50 | No change to this book. Its revision number keeps step with the Owner's Manual. |
 | 40 | 1.51 | Raw sockets hold received data for a slow host, and an overrun is an ERROR event with BUF_OVERRUN (Chapters 4 and 5, Appendix A). STREAM_READ flag bit 3, TITLE, and the song titles a station sends (Chapter 4). The card rejoins its saved network (Chapter 5). A block read with no answer for 8 seconds, and credits on the boot manifests (Chapter 6). A tool set put in with SetTSPtr is gone after TLShutDown, and the desk accessory puts it back (Chapter 7). The `need` field, the `m` parameter and the `n2`, `n3` hub counts (Appendix B). |
 | 41 | 1.51 | The local catalog takes `m` and serves the `n2`, `n3` hub counts from Image Manager 1.11 and ACIM 0.5 (Appendix B). |
+| 42 | 1.51 | No change to this book. Its revision number keeps step with the Owner's Manual. |
 
 : Book revisions
 

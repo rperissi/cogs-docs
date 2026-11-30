@@ -2,7 +2,7 @@
 
 *Installing and using the CoGS card in an Apple II.*
 
-Describes firmware 1.51 (11/29/2026). Manual revision 41, built 2026-11-29.
+Describes firmware 1.51 (11/29/2026). Manual revision 42, built 2026-11-30.
 
 This is the complete book as one Markdown file, the same text as the HTML and PDF editions at https://a2cogs.com/docs/ (`owners.html`, and the PDF linked there). It exists for people who want to feed the book to an AI assistant or keep it beside their own code; `https://a2cogs.com/llms.txt` indexes this and the other CoGS documents. Bug reports, technical questions and corrections to info@a2cogs.com.
 
@@ -48,6 +48,7 @@ Keys you press are written as they appear on the keyboard: Return, Esc, the arro
 | 39 | 1.50 | K and J move up and down in the card's menus on an Apple ][ and a ][+, which have no Up and Down arrow keys (Chapters 2 and 4). |
 | 40 | 1.51 | The radio's Now Playing page shows the song and artist a station sends (Chapter 6). On an Apple ][ and a ][+ the Left and Right arrows move up and down, and Browse Disks lists what runs on the machine the card is in (Chapters 2 and 4). The card rejoins Wi-Fi after the network drops, with J on the Wi-Fi page to try at once, and Card Status marks an address another machine is using (Chapters 4 and 13). CoGS Web says what a file is before saving one a IIGS cannot use (Chapter 11). A disk read that gets no answer (Chapter 13). |
 | 41 | 1.51 | Image Manager 1.11 remembers Start and Stop Sharing and starts the share when it opens. Lists for an Apple ][+ and an unenhanced //e from CoGS Catalog Local R/W need Image Manager 1.11 or ACIM 0.5 (Chapter 10). |
+| 42 | 1.51 | CoGS Web on an Apple IIe needs 128K. Chapter 11 says where the memory is and what the program shows on a IIe with 64K and on a ][ or ][+, and Chapter 13 has a row for it. |
 
 : Manual revisions
 
@@ -1306,9 +1307,15 @@ A second program runs on an Apple IIe. The card draws the same pages for the dou
 
 What it needs:
 
-- An Apple IIe with 128K, which means the extended 80-column card. It can be enhanced or not.
+- An Apple IIe with 128K of memory. A IIe has 64K on its main board, and the other 64K is on the Extended 80-Column Card in the auxiliary slot. The plain 80-column card has no memory on it and is not enough. The IIe can be enhanced or not.
 - A CoGS card with firmware 1.50 or later. The program looks for the card in every slot. On a real IIe it has run with the card in slot 7, and in the emulator in slots 1 to 5 and 7.
 - The card joined to a network. `COGS.SYSTEM` on the same disk is the card's console, and joining is done there.
+
+Half of the double hi-res screen is in the Extended 80-Column Card's memory, so the program checks for it before it draws anything. On a IIe with 64K it stops at a screen of plain 40-column text. The screen says the machine has 64K, that CoGS Web needs the Extended 80-Column Card, and which of two things it found. One is an 80-column card with no extra memory. The other is no card answering in the auxiliary slot. If a card is fitted there, turn the power off and press it down into the slot. On an Apple ][ or ][+ the screen says CoGS Web needs an Apple IIe with 128K or an Apple IIGS. Press a key and the program ends.
+
+![What the program says on a IIe with 64K.](https://a2cogs.com/docs/img/cogsweb/iie-64k-1.png){width=80%}
+
+A copy of the disk from before 2026-11-30 can show that screen as 80-column text with every second letter missing. The card's catalog and whatisthe2gs.com/cogs-web have the current disk.
 
 The disk is **CoGS Web IIe** in the card's catalog, a 140K ProDOS disk that starts the browser when it boots. From another ProDOS disk, run `COGSWEB.SYSTEM` with the file `COGSWEB` beside it. A IIe with the card in slot 7 boots the disk straight from the card, with no floppy.
 
@@ -1385,6 +1392,8 @@ Style sheets are read for what this screen can show, such as what is hidden, bol
 | Done, but the disk would not take COGSWEB.CFG, so it lasts until Q. | The disk is locked or streamed. Copy the program to a disk you can write. |
 | The Turbo pages need an AppleSqueezer GS Turbo (core 27). | T was pressed on a machine without one. |
 | Waiting for the card... | Shown for a few seconds when the browser is the first program after a boot, while the card finishes installing CoGS Config. |
+| This Apple IIe has 64K of memory. | The IIe program needs 128K, which is the Extended 80-Column Card in the auxiliary slot. See *On an Apple IIe* in this chapter. |
+| This is an Apple ][ or ][+. | The IIe program needs an Apple IIe with 128K, or a IIGS. |
 
 : CoGS Web messages
 
@@ -1493,6 +1502,7 @@ If a2cogs.com is blocked on your LAN, set **Image/Audio Source** to a local shar
 | Browse says "Same name as drive 3" | Another drive already holds a disk with that volume name, maybe the same image from a different source. Clear that drive (X on Disk Drives) and pick again. Firmware 1.41 or later; before that GS/OS asked you to rename one of them. |
 | GS/OS "can't read" a disk you just mounted while music plays and a network program is connected | Fixed in firmware 1.41. The card ran out of buffers with the radio, a Marinetti connection and the boot disk all holding one. Update from About / Update. On older firmware, stop the music or mount before connecting. |
 | 8-bit machine, GS title | Use the 8-bit list, or a title marked 8b. |
+| CoGS Web IIe stops at a screen that says the IIe has 64K, or shows text with every second letter missing | The program needs 128K, which is the Extended 80-Column Card in the auxiliary slot. With the power off, check that the card is the extended one and is pressed down into its slot. Chapter 11 has more. |
 | IIGS: `system error $0201` and a Restart button while GS/OS is starting | The computer has less memory than GS/OS needs, which is 1 MB at the least. The card is working. Hold M through power-on and boot an 8-bit disk such as Total Replay, or add a memory card. Chapter 5 lists what each kind of disk needs. |
 | ProDOS 8 does not see a new drive | Restart from the CoGS slot. GS/OS sees live mounts. |
 | GS/OS progress bar keeps starting over, A2FPGA in the machine | Another card is answering for the CoGS slot. See the next section. |
