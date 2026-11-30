@@ -2,13 +2,13 @@
 
 *Installing and using the CoGS card in an Apple II.*
 
-Describes firmware 1.50 (11/20/2026). Manual revision 39, built 2026-11-22.
+Describes firmware 1.51 (11/29/2026). Manual revision 40, built 2026-11-29.
 
 This is the complete book as one Markdown file, the same text as the HTML and PDF editions at https://a2cogs.com/docs/ (`owners.html`, and the PDF linked there). It exists for people who want to feed the book to an AI assistant or keep it beside their own code; `https://a2cogs.com/llms.txt` indexes this and the other CoGS documents. Bug reports, technical questions and corrections to info@a2cogs.com.
 
 ---
 # About This Manual
-This manual describes the CoGS card running firmware 1.50 (11/20/2026). It covers installing the card in an Apple II, joining a network, booting and browsing disk images, playing audio, viewing pictures, using the card from GS/OS, browsing the web, keeping the firmware current, and solving problems.
+This manual describes the CoGS card running firmware 1.51 (11/29/2026). It covers installing the card in an Apple II, joining a network, booting and browsing disk images, playing audio, viewing pictures, using the card from GS/OS, browsing the web, keeping the firmware current, and solving problems.
 
 It is written for anyone who owns a CoGS card. No programming knowledge is needed. Programmers who want the register map, the protocol, and the firmware internals should read the companion book, the *CoGS Technical Reference*.
 
@@ -46,6 +46,7 @@ Keys you press are written as they appear on the keyboard: Return, Esc, the arro
 | 37 | 1.50 | CoGS Web, a web browser for the IIGS and the IIe, has its own chapter (Chapter 11); Updating, Troubleshooting and Specifications are now Chapters 12 to 14. Updating a card on 1.31 or older in two steps (Chapter 12). How much memory a IIGS needs for disks, **CoGS Config** and the audio player (Chapters 1, 2, 5, 6, 9 and 13). |
 | 38 | 1.50 | CoGS Web 1.03: the arrow keys move a cursor through a typed address or text box, and on the IIGS a click in the address puts the cursor there (Chapter 11). CoGS Boot + Squeezer has CoGS Web on it (Chapter 11). |
 | 39 | 1.50 | K and J move up and down in the card's menus on an Apple ][ and a ][+, which have no Up and Down arrow keys (Chapters 2 and 4). |
+| 40 | 1.51 | The radio's Now Playing page shows the song and artist a station sends (Chapter 6). On an Apple ][ and a ][+ the Left and Right arrows move up and down, and Browse Disks lists what runs on the machine the card is in (Chapters 2 and 4). The card rejoins Wi-Fi after the network drops, with J on the Wi-Fi page to try at once, and Card Status marks an address another machine is using (Chapters 4 and 13). CoGS Web says what a file is before saving one a IIGS cannot use (Chapter 11). A disk read that gets no answer (Chapter 13). |
 
 : Manual revisions
 
@@ -138,7 +139,7 @@ If you plugged in an Ethernet cable, the card uses it in preference to Wi-Fi and
 ## 4. Boot a disk
 
 1. Press 3 for **Browse Disks**. The card fetches the a2cogs.com catalog and asks what you want to do. Press F for Featured, G for a game, or another letter for a shelf. A is the full list A to Z. L finds by name.
-2. Move through the list with the Up and Down arrow keys (K and J on a ][ or ][+, which have no such keys). Press V on an entry that shows a V to see its box art (IIGS only).
+2. Move through the list with the Up and Down arrow keys (the Left and Right arrows on a ][ or ][+, which have no Up and Down; K and J work on every machine). Press V on an entry that shows a V to see its box art (IIGS only).
 3. Press Return on an entry. The card makes it the boot disk, mounts it in drive 1, and the computer boots from it.
 
 That is the whole procedure. The disk image streams over the network as the program runs.
@@ -247,7 +248,7 @@ The same menu comes up in two places, and they are not quite the same. The start
 
 Press the item's digit (or X for Factory Reset), or move with the Up and Down arrows and press Return. Esc leaves a page. From the main menu, Esc on a machine that was about to boot continues the boot.
 
-An Apple ][ and a ][+ have no Up and Down arrow keys. On those machines K moves up and J moves down, and the line at the foot of each page says K/J where it would say Up/Dn. K and J work on every machine and on every page with a list, and the Left arrow goes back the way Esc does.
+An Apple ][ and a ][+ have no Up and Down arrow keys. On those machines the Left arrow moves up and the Right arrow moves down, and the line at the foot of each page says `<- ->` where it would say Up/Dn. Esc is the way back there. K moves up and J moves down on every machine and on every page with a list. On a machine that has Up and Down keys the Left arrow goes back the way Esc does.
 
 | Key | Opens |
 |:----|:------|
@@ -270,6 +271,8 @@ An Apple ][ and a ][+ have no Up and Down arrow keys. On those machines K moves 
 ![Picking a network](https://a2cogs.com/docs/img/shots/rom/03-wifi-scan.png){width=80%}
 
 This page shows the network the card is on, or that it is not joined. Return starts a scan. The card lists the networks it hears, strongest first. Pick one, type the password (case sensitive), and Return. The card saves the network and rejoins it on every start.
+
+If the network goes away while the card is running, the card keeps trying the saved network until it is back. Nothing has to be restarted. While the card is off its network this page shows `J: join <name> again`, and J starts a try at once.
 
 F forgets the saved network. That does not erase mounts or the catalog source.
 
@@ -324,7 +327,7 @@ Browse Disks opens on **What do you want to do?** The first letters are the keys
 
 : Browse Disks hub
 
-On an 8-bit machine the list is already limited to titles that machine can run, and the GS / 8-bit extra rows are omitted.
+On an 8-bit machine the list is already limited to titles that machine can run, and the GS / 8-bit extra rows are omitted. The card goes by the machine it is in. An Apple ][ or ][+ gets the titles that run without a //e, an unenhanced //e gets the ones that do not need the enhanced ROMs, and the counts on the hub are for that machine.
 
 C opens the copy of the whole catalog that Image Manager keeps on your own computer (Chapter 10). It is the same hub with the same shelves, read from your computer, and every disk on it is writable. The number on the C row is how many titles the copy holds. It reads `none` when that share has no copy yet and `?` when the share does not answer.
 
@@ -387,6 +390,8 @@ Chapter 10 lists the file types Image Manager accepts and what it converts (MP3 
 ![Card Status](https://a2cogs.com/docs/img/shots/rom/07-card-status.png){width=80%}
 
 Read-only. The top row has the firmware version and the card's ID (the same `ID XXXX-XXXX` as About / Update). Below it, link, address, mask, gateway, DNS, MAC, and whether the path is Ethernet or Wi-Fi. Public address if the lookup works. Clock sync (HTTPS waits on it). If Marinetti is up, a line for the GS address. The lower block is the card itself, free memory, temperature, the +5V rail (an estimate from the card's own sensor, shown with a ~; a meter on the slot will read within a few hundredths of it), uptime, and how it last booted. Come here first when something looks offline.
+
+If the address row ends with `DUPLICATE`, another machine on your network is using the card's address. That happens with a static address that sits inside the range your router hands out. Give the card a different one on the Card IP page (Wi-Fi/Network, then I), or switch it to DHCP.
 
 The card block and the ID show before any network exists, so a card fresh out of the box can be looked over here before you join Wi-Fi or plug in a cable. With no connection the page says so and points at Wi-Fi Setup, and the address rows stay empty until there is one.
 
@@ -646,6 +651,8 @@ Stereo tracks play in stereo when a stereo card is present and the machine is fa
 ![Internet radio](https://a2cogs.com/docs/img/shots/gsos-cda-05-internet-radio.png){width=80%}
 
 R on the audio hub opens the station list. Search from that list. Play is the same Now Playing page. The card decodes the stream. Buffering shows as the load bar filling before sound starts.
+
+When a station sends the name of what it is playing, Now Playing shows it under the station's name and changes it with each song. Most stations send artist and title. A long one takes a second line, and anything past 76 characters is cut. A station that sends nothing, or only its own name, says `Live stream` there.
 
 ## Playing in the background
 
@@ -1258,6 +1265,8 @@ Each choice opens the standard GS/OS save dialog, so you can pick any disk GS/OS
 
 F opens the same page for the picked link, or for the page you are on. That is how you save a picture or a page's HTML.
 
+When a link leads to a file a IIGS has no use for, the page says what it is before you save anything. That covers video and video playlists, sound files, PDF and Office documents, programs for Windows, a Mac or a phone, and archives CoGS Web does not unpack. You can still save the file as it is.
+
 Files get a ProDOS type from their name. A `.shk` is saved as a ShrinkIt archive, a `.2mg` as a disk image, a `.txt` as text.
 
 ## Settings
@@ -1458,6 +1467,8 @@ The radio is 2.4 GHz. It joins WPA2 and WPA2/WPA3 mixed networks. A WPA3-only ne
 
 Wrong password is the usual miss. Passwords are case sensitive. F forgets the saved network so you can join again.
 
+If the network drops while the card is running (a router restart, a mesh node going away), the card rejoins by itself once the network is back. Give it a minute or two after the router is up. On the Wi-Fi page J starts a try at once while the card is off its network.
+
 Ethernet with a link and an address skips Wi-Fi. Unplug the cable if you meant to test radio.
 
 ## Browse shows no catalog
@@ -1472,6 +1483,7 @@ If a2cogs.com is blocked on your LAN, set **Image/Audio Source** to a local shar
 |:-------------|:-----------|
 | No B on the row | That disk image is not a self-booting ProDOS volume. Mount it as data with a digit. |
 | Boot starts, then hangs | Try another title. Confirm **Card Status** still has an address. |
+| A pause of several seconds, or a read error, part way through a boot | The server holding the disk image stopped answering. The card waits 8 seconds, asks again on a new connection, and reports a read error if that gets no answer either. Check that the server or Image Manager is running and start again. |
 | Same disk image on two drives | Clear one. The card will not mount a duplicate. |
 | Browse says "Same name as drive 3" | Another drive already holds a disk with that volume name, maybe the same image from a different source. Clear that drive (X on Disk Drives) and pick again. Firmware 1.41 or later; before that GS/OS asked you to rename one of them. |
 | GS/OS "can't read" a disk you just mounted while music plays and a network program is connected | Fixed in firmware 1.41. The card ran out of buffers with the radio, a Marinetti connection and the boot disk all holding one. Update from About / Update. On older firmware, stop the music or mount before connecting. |
@@ -1551,6 +1563,7 @@ These are the lines you will see most often.
 | `Not a bootable image` | Return on a data disk. Mount it with a digit. |
 | `CoGS settings cleared` | Factory Reset finished. Firmware is unchanged. |
 | `LL: ... = CARD IP! use another` | Marinetti and the card share one address. Change one of them. |
+| `DUPLICATE` after the address on Card Status | Another machine on the network is using the card's address. Give the card a different one on the Card IP page, or switch it to DHCP. |
 | `Player failed: not enough memory.` | The audio player needs a IIGS with 2 MB or more. Disks and the rest of the menu still work. |
 | `Error 12` on play | The card ran out of a resource. Open the Support Snapshot (About, then D); its Errs line names which one. Send the photo. |
 | `Your source moved` | The Mac's address changed. Save the new URL. |

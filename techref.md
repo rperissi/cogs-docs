@@ -2,7 +2,7 @@
 
 *Architecture, registers, protocol, firmware, and hardware of the CoGS card.*
 
-Describes firmware 1.50 (11/20/2026). Manual revision 39, built 2026-11-22.
+Describes firmware 1.51 (11/29/2026). Manual revision 40, built 2026-11-29.
 
 This is the complete book as one Markdown file, the same text as the HTML and PDF editions at https://a2cogs.com/docs/ (`techref.html`, and the PDF linked there). It exists for people who want to feed the book to an AI assistant or keep it beside their own code; `https://a2cogs.com/llms.txt` indexes this and the other CoGS documents. Bug reports, technical questions and corrections to info@a2cogs.com.
 
@@ -10,7 +10,7 @@ This is the complete book as one Markdown file, the same text as the HTML and PD
 # About This Book
 This book is the technical reference for the CoGS card. It describes the card at the level a programmer or hardware engineer needs: the bus interface and register map, the frame protocol and every command and event, the firmware's disk streaming engine, the services the card injects into a running Apple IIGS, the timing rules host code must follow, the hardware, and the emulator used to develop against the card without one in a slot.
 
-It describes firmware 1.50 (11/20/2026). Where a feature requires a minimum firmware version, the text says so. Behavior not described here is not part of the interface and may change.
+It describes firmware 1.51 (11/29/2026). Where a feature requires a minimum firmware version, the text says so. Behavior not described here is not part of the interface and may change.
 
 The *CoGS Owner's Manual* covers installing and using the card and is the right book for everyone else.
 
@@ -48,6 +48,7 @@ Code examples are 65816 assembly in Merlin and ca65 syntax, ORCA/C, or cc65 C, a
 | 37 | 1.50 | CoGS Web: the `card:/e/` path and stream handle 3 belong to the browser and are not a programming interface (Appendix B). |
 | 38 | 1.50 | No change to this book. Its revision number keeps step with the Owner's Manual. |
 | 39 | 1.50 | No change to this book. Its revision number keeps step with the Owner's Manual. |
+| 40 | 1.51 | Raw sockets hold received data for a slow host, and an overrun is an ERROR event with BUF_OVERRUN (Chapters 4 and 5, Appendix A). STREAM_READ flag bit 3, TITLE, and the song titles a station sends (Chapter 4). The card rejoins its saved network (Chapter 5). A block read with no answer for 8 seconds, and credits on the boot manifests (Chapter 6). A tool set put in with SetTSPtr is gone after TLShutDown, and the desk accessory puts it back (Chapter 7). The `need` field, the `m` parameter and the `n2`, `n3` hub counts (Appendix B). |
 
 : Book revisions
 
@@ -670,7 +671,7 @@ The reply is the CONNECTED event: sock, result. On a nonzero result the socket i
 
 Request: sock, then the data (the rest of the payload, at most 2047 bytes). The acknowledgement is SEND_ACK: sock, result. Result 0 means the bytes were queued. Sending on a socket that is not connected returns 8, SOCKET_STATE.
 
-Received bytes arrive as DATA events (Chapter 5). The card buffers up to 16 KB per socket and applies TCP flow control to the remote end when the host drains slowly.
+Received bytes arrive as DATA events (Chapter 5). The card applies TCP flow control to the remote end when the host drains slowly. From firmware 1.51, when the 16 KB card-to-host FIFO is full a plain raw socket keeps the received bytes in the card's packet pool and stops acknowledging them, so the sender's window closes and it waits; the held bytes go out as DATA events, in order, as the host makes room. The pool keeps 10 buffers free while an audio stream is open and 4 otherwise, and bytes that arrive when it can give no more are dropped and reported with an ERROR event on that socket, code 9, BUF_OVERRUN. Before 1.51 whole DATA events were dropped with no error when the FIFO was full. A WebSocket socket and the body of an HTTP command are not held this way.
 
 ### CLOSE (`$12`, completes with CLOSED `$92`)
 
@@ -925,6 +926,8 @@ An HTTP response with `Content-Type` `audio/mpeg` (also `audio/mp3`, `audio/x-mp
 
 : STREAM_OPEN wire byte
 
+**Song titles (firmware 1.51).** On a plain open from offset 0 the card sends `Icy-MetaData: 1`. A Shoutcast or Icecast mount answers `icy-metaint: N` and puts a metadata block into the body after every N bytes of audio. The card takes the blocks out ahead of the MP3 decoder, so the PCM the host reads is the same as without them, and keeps the last `StreamTitle` (folded to ASCII, 76 characters at most) for its own Now Playing page. No command reads the title in this version.
+
 ### STREAM_READ (`$71`, reply `$F1`)
 
 Request: handle, max_len (2 bytes). Never blocks.
@@ -933,14 +936,14 @@ Request: handle, max_len (2 bytes). Never blocks.
 |:---|:---|:------------------------------------------|
 | 0 | 1 | handle |
 | 1 | 1 | result |
-| 2 | 1 | flags: bit 0 FLOWING, bit 1 END, bit 2 STALLED |
+| 2 | 1 | flags: bit 0 FLOWING, bit 1 END, bit 2 STALLED, bit 3 TITLE |
 | 3 | 1 | level: ring fill, 0 to 255 |
 | 4 | 2 | len, 0 to min(max_len, 4096) |
 | 6 | len | data |
 
 : STREAM_READ reply
 
-FLOWING means the source is still open. END means the source has ended and the ring is empty. STALLED means the ring is empty while the source is open, that is, the origin is not keeping up. `len` may be 0 while the ring refills.
+FLOWING means the source is still open. END means the source has ended and the ring is empty. STALLED means the ring is empty while the source is open, that is, the origin is not keeping up. TITLE (firmware 1.51, `COGS_STREAMF_TITLE` in `cogs.h`) means a radio station has sent a new song title; it stays set until the card next sends a CONFIG screen, and the desk accessory's player asks for its page again when it sees it. Other clients ignore it. Test the bits one at a time and do not compare the whole byte. `len` may be 0 while the ring refills.
 
 Handle 2 is the retained document (firmware 1.32). After an HTTP command with the RETAIN flag has completed, STREAM_READ, STREAM_STAT and STREAM_CLOSE on handle 2 read the retained body from a cursor, with no STREAM_OPEN; END is set when the cursor reaches the end of the body. It is a buffer, not a socket, so a read never stalls, and it is independent of handles 0 and 1, which is how a still is fetched while a radio stream holds handle 0. It is also the way to download a file into a program that shares the card with the ProDOS disk driver: a program running from a volume the card serves cannot take `$91` DATA events (a disk read in the middle of the stream would interleave with them), so it makes the GET with RETAIN and pulls the body through handle 2 one piece at a time, writing each piece to disk between reads. The retained body is limited to 32 KB.
 
@@ -1083,13 +1086,13 @@ Payload: sock, reason. The socket is closed. Emitted in reply to CLOSE and also 
 
 : ERROR payload
 
-ERROR is emitted in two situations. With sock `$FF` it reports a command the parser or dispatcher could not accept: BAD_FRAME, UNSUPPORTED, SOCKET_STATE, BUSY (Chapter 3). With a socket number it terminates an HTTP command on that socket in place of HTTP_DONE. The message text is for logs and screens; a program keys off the code.
+ERROR is emitted in two situations. With sock `$FF` it reports a command the parser or dispatcher could not accept: BAD_FRAME, UNSUPPORTED, SOCKET_STATE, BUSY (Chapter 3). With a socket number it terminates an HTTP command on that socket in place of HTTP_DONE. From firmware 1.51 a raw socket also gets one with code 9, BUF_OVERRUN, when received bytes were dropped because the host was not draining the FIFO and the card had no buffer left to hold them (Chapter 4, SEND); the socket stays open and the bytes after the gap are delivered. The message text is for logs and screens; a program keys off the code.
 
 Emitting an ERROR sets STATUS bit 3. The bit stays set until the host reads the pending ERROR event from the FIFO.
 
 ## WIFI_STATE (`$94`)
 
-Payload: link_state, with the same values as STATUS: 0 down, 1 joining, 2 up with an address. Emitted when the state changes, including after WIFI_JOIN and when the card joins from stored credentials at power-on. A client that shows link status may poll STATUS instead of consuming this event.
+Payload: link_state, with the same values as STATUS: 0 down, 1 joining, 2 up with an address. Emitted when the state changes, including after WIFI_JOIN and when the card joins from stored credentials at power-on. From firmware 1.51 a card that loses its network tries the saved one again by itself (ten tries, a 30 second wait, ten more, until it is back), and the host sees the state go down, joining, up as that happens. A client that shows link status may poll STATUS instead of consuming this event.
 
 ## HTTP_DONE (`$95`)
 
@@ -1203,7 +1206,9 @@ A VOL_READ that misses every cache costs one HTTP range request. Three mechanism
 
 **Flash warm cache.** Every block fetched is also written into a persistent cache in the card's flash: 765 lines of 7 blocks (3584 bytes) in 4 KB sectors, about 2.6 MiB. A line is keyed by a hash of the URL and a content tag (the origin's ETag or Last-Modified header when it sends one, otherwise the file size). A changed image fails the tag and is refetched; a same-size replacement with no validator can serve stale lines until the cache is wiped from the card menu. The cache is read-only with respect to the network: volume writes never land in it, so flash erase count grows only with new blocks seen. Every sector is self-describing and the directory is rebuilt by scanning at power-on. A cold boot from an image whose working set is cached completes with no network reads.
 
-**Boot manifest.** The card records which cache lines a boot touches, as a short list of line ranges per image, and on the next cold boot of the same image streams those ranges into the flash cache ahead of the host's requests. A wrong or stale manifest costs bandwidth, never correctness.
+**Boot manifest.** The card records which cache lines a boot touches, as a short list of line ranges per image, and on the next cold boot of the same image streams those ranges into the flash cache ahead of the host's requests. A wrong or stale manifest costs bandwidth, never correctness. The card stores six manifests. From firmware 1.51 each carries credits, one for every finished boot of its image up to 8, and a new image takes the place of the manifest with the fewest, so disks booted once replace each other and not the image that is booted every day. The lines of an image that has a manifest also stay in the second level of the cache while a volume without one is mounted.
+
+**A read with no answer (firmware 1.51).** A demand read or a prefetch that gets no bytes from the server for 8 seconds has its connection closed, along with any parked connection to that server, and is asked again once on a new one. A second silence fails the read with 3, CONN_TIMEOUT, which the ROM returns as an I/O error. The boot manifest recorder does not take the silence for the end of a boot.
 
 ### Delivery to the host
 
@@ -1406,9 +1411,11 @@ The destination block must be locked, fixed, and must not cross a bank boundary,
 5. SetTSPtr with the tool set number and the block address.
 6. The tool set's own StartUp.
 
+Keep the block. After any application has quit, check that the tool set is still in the table before its StartUp, and repeat step 5 if it is not (*Residency and precedence* below).
+
 ## Residency and precedence
 
-The card copy is primary. The desk accessory loads a tool set from the card first and falls back to LoadOneTool from the boot volume only when the injection fails for a reason other than memory. A tool set installed by either path stays in the Tool Pointer Table until restart, and the desk accessory records which sets are present so a later play does not install over a loader-installed copy. An allocation failure at any step (the tool image, the audio ring, the private stack) is reported to the card as PLAYMEM so the card's error page names memory rather than a missing tool.
+The card copy is primary. The desk accessory loads a tool set from the card first and falls back to LoadOneTool from the boot volume only when the injection fails for a reason other than memory. A tool set installed by either path stays in the Tool Pointer Table until a program quits. `TLShutDown`, which every GS/OS application calls on its way out, takes every tool set past the system's own out of the table, and that includes one put there with SetTSPtr. A client that keeps its copy of the image must not assume the entry is still there. From firmware 1.51 the desk accessory checks the table each time it opens (GetFuncPtr on the tool set's first call) and, when its entry is gone, calls SetTSPtr again with the block it already holds: no second download, and the tool's BootInit is not run again. Before 1.51 it went on believing the set was installed, the next StartUp was refused with its parameter still on the stack, and playing music after a program had been launched and quit could crash the machine. The desk accessory also records which sets a loader put there so a later play does not install over a loader-installed copy. An allocation failure at any step (the tool image, the audio ring, the private stack) is reported to the card as PLAYMEM so the card's error page names memory rather than a missing tool.
 
 Tool set 226 is copyright Petar Puskarich and is distributed with CoGS under permission. Tool set 219 is Brutal Deluxe freeware, redistributed unmodified. Both ship only inside the card firmware and the emulator; neither is republished on its own.
 
@@ -2256,13 +2263,13 @@ The first byte of every reply frame is a code from this table. Zero is success; 
 | 0 | OK | Success. |
 | 1 | NOT_JOINED | No network link. WIFI_JOIN has not completed, or the link dropped. |
 | 2 | DNS_FAIL | The host name did not resolve. |
-| 3 | CONN_TIMEOUT | The TCP connection or TLS handshake did not complete in time. |
+| 3 | CONN_TIMEOUT | The TCP connection or TLS handshake did not complete in time. On a volume read (firmware 1.51): the server sent nothing for 8 seconds, twice. |
 | 4 | CONN_REFUSED | The peer refused the connection, or reset it. |
 | 5 | TLS_HANDSHAKE | The TLS handshake failed for a reason other than certificate verification. |
 | 6 | CERT_VERIFY | The server's certificate did not verify against the card's root store, or the name did not match. |
 | 7 | NO_FREE_SOCK | All eight socket handles are in use. |
 | 8 | SOCKET_STATE | The handle is not in a state that permits the operation. |
-| 9 | BUF_OVERRUN | The payload exceeds the command's limit, or a send would exceed the card's buffer. |
+| 9 | BUF_OVERRUN | The payload exceeds the command's limit, or a send would exceed the card's buffer. As an ERROR event on a raw socket (firmware 1.51): received bytes were dropped because the host was not draining the FIFO. |
 | 10 | BAD_FRAME | The frame length or payload is malformed for the opcode. |
 | 11 | UNSUPPORTED | Unknown opcode, or the operation is not available: a write to a read-only volume, NONCE_SCAN in the emulator, a stream kind the card cannot decode. |
 | 12 | INTERNAL | A firmware error not covered above, including a firmware update whose image hash did not match. |
@@ -2368,7 +2375,7 @@ A disk source is a base URL ending in `/`. The card appends fixed file names to 
 | `{base}cogs-stations.json` | Internet radio stations |
 | `{base}cogs-pictures.json`, `-N.json` | Picture catalog |
 | `{base}cogs-botw-weeks.json` | Picture-of-the-week index (a2cogs pictures source) |
-| `{base}search?q=…&p=N[&i=a|s|p][&cat=…][&host=8|gs]` | Search, one page of results |
+| `{base}search?q=…&p=N[&i=a|s|p][&cat=…][&host=8|gs][&m=N]` | Search, one page of results |
 
 : Catalog requests
 
@@ -2404,6 +2411,7 @@ Every catalog page and search result is one JSON object with a header and one ar
 | `cover` | entry | Absolute URL of a box-art SHR for the V key. |
 | `cat` | entry | Disk category letter, one character. |
 | `host` | entry | `gs` when a IIGS is required, `any` otherwise. Filters the 8-bit view. |
+| `need` | entry | Only on `host` `any` entries that need more than the smallest 8-bit machine: 3 for a //e (128K or 80 columns), 4 for an enhanced //e (a 65C02). The numbers are the machine codes of the `m` search parameter below. Filters the view on a ][, a ][+ and an unenhanced //e (firmware 1.51). |
 | `in` | entry | Name of the bundle image this title is part of. Nonempty paints TR. The `url` is the parent image. |
 | `source` | entry | Provenance label, short. |
 | `secs` | audio entry | Duration in seconds. |
@@ -2422,12 +2430,13 @@ Pages hold 18 disk entries or 17 audio or picture entries. Larger pages are acce
 `cogs-hub.json` describes the fixed categories of the a2cogs catalog by letter. Each row commits on `n8`.
 
 ```json
-{ "total": 2192, "total8": 890, "totalgs": 1310, "cats": [
-  { "k": "G", "name": "Play a game", "n": 1177, "n8": 527 },
-  { "k": "S", "name": "Utilities & work", "n": 202, "n8": 9 } ] }
+{ "total": 2514, "total8": 1055, "totalgs": 1481, "total2": 630, "total3": 1041, "cats": [
+  { "k": "F", "name": "Featured", "n": 15, "n2": 1, "n3": 1, "n8": 1 } ] }
 ```
 
 `n8` and `total8` are the counts of entries with `host` `any`, shown in place of `n` and `total` on an 8-bit host. A category row lists through `search?q=&p=1&cat=G` (with `&host=8` on an 8-bit host).
+
+`n2` and `total2` are the counts of entries a ][ or a ][+ can run, and `n3` and `total3` the counts for an unenhanced //e. From firmware 1.51 the card shows them in place of `n8` and `total8` on those machines, and falls back to `n8` and `total8` when a hub does not carry them. On those machines, and on any 8-bit host that has told the card what it is, every a2cogs disk list request also carries `&m=N`, the machine code. The index leaves out entries whose `need` is above N, so what needs a //e can change without a firmware build. A IIGS sends no `m`.
 
 `cogs-your-hub.json` describes a share's own categories (firmware 1.13). The card requests it when Y is pressed on a Browse hub whose source is the share, once per session per source and kind:
 
@@ -2456,6 +2465,7 @@ GET {base}cogs-your-hub.json?i=p      pictures
 | `i` | Index: absent for disks, `a` audio, `s` stations, `p` pictures. |
 | `cat` | Category letter (a2cogs) or opaque path (share). |
 | `host` | `8` or `gs`, filters disks by `host`. |
+| `m` | Machine code 1 to 6 (1 a ][, 2 a ][+, 3 a //e, 4 an enhanced //e, 5 a //c, 6 a IIGS). Leaves out disk entries whose `need` is above it. Firmware 1.51. |
 | `week` | Picture-of-the-week number, with `i=p&cat=M`. |
 
 : Search parameters
