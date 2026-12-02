@@ -2,7 +2,7 @@
 
 *Installing and using the CoGS card in an Apple II.*
 
-Describes firmware 1.51 (11/29/2026). Manual revision 42, built 2026-11-30.
+Describes firmware 1.51 (11/29/2026). Manual revision 43, built 2026-12-02.
 
 This is the complete book as one Markdown file, the same text as the HTML and PDF editions at https://a2cogs.com/docs/ (`owners.html`, and the PDF linked there). It exists for people who want to feed the book to an AI assistant or keep it beside their own code; `https://a2cogs.com/llms.txt` indexes this and the other CoGS documents. Bug reports, technical questions and corrections to info@a2cogs.com.
 
@@ -49,6 +49,7 @@ Keys you press are written as they appear on the keyboard: Return, Esc, the arro
 | 40 | 1.51 | The radio's Now Playing page shows the song and artist a station sends (Chapter 6). On an Apple ][ and a ][+ the Left and Right arrows move up and down, and Browse Disks lists what runs on the machine the card is in (Chapters 2 and 4). The card rejoins Wi-Fi after the network drops, with J on the Wi-Fi page to try at once, and Card Status marks an address another machine is using (Chapters 4 and 13). CoGS Web says what a file is before saving one a IIGS cannot use (Chapter 11). A disk read that gets no answer (Chapter 13). |
 | 41 | 1.51 | Image Manager 1.11 remembers Start and Stop Sharing and starts the share when it opens. Lists for an Apple ][+ and an unenhanced //e from CoGS Catalog Local R/W need Image Manager 1.11 or ACIM 0.5 (Chapter 10). |
 | 42 | 1.51 | CoGS Web on an Apple IIe needs 128K. Chapter 11 says where the memory is and what the program shows on a IIe with 64K and on a ][ or ][+, and Chapter 13 has a row for it. |
+| 43 | 1.51 | The disk for the IIe is CoGS Web 8-bit in the card's catalog and is the third row of Featured. It was CoGS Web IIe before (Chapters 11 and 13). |
 
 : Manual revisions
 
@@ -1317,7 +1318,7 @@ Half of the double hi-res screen is in the Extended 80-Column Card's memory, so 
 
 A copy of the disk from before 2026-11-30 can show that screen as 80-column text with every second letter missing. The card's catalog and whatisthe2gs.com/cogs-web have the current disk.
 
-The disk is **CoGS Web IIe** in the card's catalog, a 140K ProDOS disk that starts the browser when it boots. From another ProDOS disk, run `COGSWEB.SYSTEM` with the file `COGSWEB` beside it. A IIe with the card in slot 7 boots the disk straight from the card, with no floppy.
+The disk is **CoGS Web 8-bit** in the card's catalog, a 140K ProDOS disk that starts the browser when it boots. It is under Featured as well, in the row below CoGS Web Boot Disk. Before 2026-12-02 the row was named CoGS Web IIe. From another ProDOS disk, run `COGSWEB.SYSTEM` with the file `COGSWEB` beside it. A IIe with the card in slot 7 boots the disk straight from the card, with no floppy.
 
 ![The home page on a color monitor.](https://a2cogs.com/docs/img/cogsweb/iie-home-3.png){width=80%}
 
@@ -1502,7 +1503,7 @@ If a2cogs.com is blocked on your LAN, set **Image/Audio Source** to a local shar
 | Browse says "Same name as drive 3" | Another drive already holds a disk with that volume name, maybe the same image from a different source. Clear that drive (X on Disk Drives) and pick again. Firmware 1.41 or later; before that GS/OS asked you to rename one of them. |
 | GS/OS "can't read" a disk you just mounted while music plays and a network program is connected | Fixed in firmware 1.41. The card ran out of buffers with the radio, a Marinetti connection and the boot disk all holding one. Update from About / Update. On older firmware, stop the music or mount before connecting. |
 | 8-bit machine, GS title | Use the 8-bit list, or a title marked 8b. |
-| CoGS Web IIe stops at a screen that says the IIe has 64K, or shows text with every second letter missing | The program needs 128K, which is the Extended 80-Column Card in the auxiliary slot. With the power off, check that the card is the extended one and is pressed down into its slot. Chapter 11 has more. |
+| CoGS Web 8-bit stops at a screen that says the IIe has 64K, or shows text with every second letter missing | The program needs 128K, which is the Extended 80-Column Card in the auxiliary slot. With the power off, check that the card is the extended one and is pressed down into its slot. Chapter 11 has more. |
 | IIGS: `system error $0201` and a Restart button while GS/OS is starting | The computer has less memory than GS/OS needs, which is 1 MB at the least. The card is working. Hold M through power-on and boot an 8-bit disk such as Total Replay, or add a memory card. Chapter 5 lists what each kind of disk needs. |
 | ProDOS 8 does not see a new drive | Restart from the CoGS slot. GS/OS sees live mounts. |
 | GS/OS progress bar keeps starting over, A2FPGA in the machine | Another card is answering for the CoGS slot. See the next section. |
