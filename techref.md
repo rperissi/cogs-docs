@@ -2,7 +2,7 @@
 
 *Architecture, registers, protocol, firmware, and hardware of the CoGS card.*
 
-Describes firmware 1.51 (11/29/2026). Manual revision 43, built 2026-12-02.
+Describes firmware 1.51 (11/29/2026). Manual revision 44, built 2026-12-06.
 
 This is the complete book as one Markdown file, the same text as the HTML and PDF editions at https://a2cogs.com/docs/ (`techref.html`, and the PDF linked there). It exists for people who want to feed the book to an AI assistant or keep it beside their own code; `https://a2cogs.com/llms.txt` indexes this and the other CoGS documents. Bug reports, technical questions and corrections to info@a2cogs.com.
 
@@ -52,6 +52,7 @@ Code examples are 65816 assembly in Merlin and ca65 syntax, ORCA/C, or cc65 C, a
 | 41 | 1.51 | The local catalog takes `m` and serves the `n2`, `n3` hub counts from Image Manager 1.11 and ACIM 0.5 (Appendix B). |
 | 42 | 1.51 | No change to this book. Its revision number keeps step with the Owner's Manual. |
 | 43 | 1.51 | No change to this book. Its revision number keeps step with the Owner's Manual. |
+| 44 | 1.51 | Writing a driver for a TCP/IP stack of your own over the link layer: the five steps, what the card passes to the stack on Wi-Fi and on the wire, the DHCP identity a host stack needs on Wi-Fi, and what to do when its DHCP client cannot be changed (Chapter 9). LINK_IP narrows what the card passes (Chapter 4). |
 
 : Book revisions
 
@@ -789,7 +790,7 @@ NONCE_CANCEL takes no payload and aborts the running scan. The scan's own `$B3` 
 
 ## Link layer
 
-The link layer carries a host TCP/IP stack's own frames through the card so the Apple II is a host on the LAN in its own right. It is used by the Marinetti link layer on the IIGS and the IP65 driver on 8-bit machines.
+The link layer carries a host TCP/IP stack's own frames through the card so the Apple II is a host on the LAN in its own right. It is used by the Marinetti link layer on the IIGS and the IP65 driver on 8-bit machines. Chapter 9 has the steps for a driver of your own and the DHCP rules a host stack follows on Wi-Fi.
 
 ### LINK_OPEN (`$40`, reply `$C0`)
 
@@ -809,7 +810,7 @@ Request: none. Reply: result.
 
 ### LINK_IP (`$43`, reply `$C3`)
 
-Request: the host's IPv4 address, 4 bytes, reported after DHCP or static configuration so NETINFO can show it. Reply: result.
+Request: the host's IPv4 address, 4 bytes, reported after DHCP or static configuration. NETINFO shows it, and on Wi-Fi the card then passes the host only the IPv4 unicast addressed to it. Reply: result.
 
 ### LINK_POLL (`$44`, reply `$C4`)
 
@@ -1794,7 +1795,63 @@ The CoGS driver is a Contiki-style IP65 Ethernet driver (`a2/ip65/cogs.s` and `c
 
 The driver is not in upstream IP65 and will not be. Every IP65 program links its drivers statically, so adding one more driver and its probe to the stock build would cost every program on every machine 64K it does not have. A program gets a CoGS build when its author relinks it, which is the same step that gives it an Uthernet II or LANceGS build. If you maintain an IP65 program and want a CoGS build, write to info@a2cogs.com; the driver sources and the libraries are there to work with.
 
-Why CoGS does not simply answer as a W5100. The RJ45 could carry it; the card already gives the Apple its own MAC on the wire (`NETINFO` and `LINK_OPEN`, Chapter 4). Wi-Fi cannot. An access point delivers frames only to the one associated station, so a 6502 doing its own DHCP and ARP as a second MAC never hears the replies. The Marinetti link layer gets around that with a shared MAC and a DHCP client-id split, which needs the stack in on the arrangement; a W5100 facade would have to lie to the driver about its MAC and rewrite its frames. That, plus the shared `+4` register and the fact that programs welded to W5100 timing already break on a real W5100S, is why the card stays invisible to the Uthernet probe.
+Why CoGS does not simply answer as a W5100. The RJ45 could carry it; the card already gives the Apple its own MAC on the wire (`NETINFO` and `LINK_OPEN`, Chapter 4). Wi-Fi cannot. An access point delivers frames only to the one associated station, so a 6502 doing its own DHCP and ARP as a second MAC never hears the replies. The Marinetti link layer gets around that with a shared MAC and a DHCP identity of its own (the next section has the rules), which needs the stack in on the arrangement; a W5100 facade would have to lie to the driver about its MAC and rewrite its frames. That, plus the shared `+4` register and the fact that programs welded to W5100 timing already break on a real W5100S, is why the card stays invisible to the Uthernet probe.
+
+## Your own TCP/IP stack over the link layer
+
+A TCP/IP stack with a replaceable Ethernet driver can use the card as its network interface. The Marinetti link layer and the IP65 driver are built this way, and the same five commands serve a DOS packet driver on a PC Transporter or a stack of your own. The stack keeps its ARP, DHCP, TCP and UDP, and the card carries its Ethernet frames. This is the route for software that already has a stack. A new program that needs a socket, HTTP or TLS is smaller on the card's own commands (Chapter 4), and the card's TLS is reached only through them.
+
+### The driver
+
+A driver does five things.
+
+1. **Open.** Detect the card as any program does, then send `LINK_OPEN` with mode `$80`, which is bridge mode with poll mode. Poll mode requires firmware 1.26 or later. Older firmware answers BAD_FRAME. Open again with mode `$00` and take inbound frames as `$96` events. BUSY means no queue is free yet, so send the same open again.
+2. **Learn the MAC.** Send `NETINFO` after the open and copy the six bytes at offset 21. Your frames carry this address as their Ethernet source and your ARP packets give it as the sender. Do not make one up.
+3. **Send.** Each outbound frame is one `LINK_FRAME`. The payload is the Ethernet frame from the destination address on, with no frame check sequence. There is no reply.
+4. **Receive.** Read LINKQ at register +4, which has no side effect. When it is not zero send `LINK_POLL`. The `$C4` reply carries one whole frame, and an empty payload means the queue was empty. Read frames until the `$C4` arrives and skip any other frame by its length. Do this from the stack's poll routine, often enough that the 17,920-byte queue does not fill.
+5. **Report the address and close.** When the stack has an address, leased or typed in, send it with `LINK_IP`. Send `LINK_CLOSE` when the stack shuts down.
+
+The bus rules in Chapter 8 apply to a driver as they do to any host code. A driver that can be entered from an interrupt or a timer tick masks interrupts around each round trip.
+
+### What the card passes to the stack
+
+On the wired port the host has a MAC of its own, `06:A2:` followed by the tail of the card's wired address. The router sees two machines and the card sorts inbound unicast by destination MAC. A stack's stock DHCP client works there without change.
+
+On Wi-Fi an access point exchanges frames with one address per station, so the host and the card share the radio's MAC and are told apart by IP address. The card passes these frames to the stack:
+
+- every ARP frame
+- IPv4 broadcast, destination `FF:FF:FF:FF:FF:FF`
+- IPv4 unicast to any address but the card's own, until `LINK_IP` is sent
+- IPv4 unicast to the reported address only, after `LINK_IP`
+
+On either link the card does not pass IPv4 multicast or any EtherType other than ARP and IPv4, so a stack sees no IPv6 and no mDNS. On Wi-Fi it never passes unicast addressed to the card's own IP, so a host stack that holds the card's address sends and hears no answer.
+
+### DHCP on Wi-Fi
+
+The card's own DHCP client identifies itself by the radio's MAC and sends no client identifier. A host stack that does the same is the same client to the DHCP server, and the server offers it the address the card already holds. Give the stack an identity of its own inside the DHCP messages and leave the Ethernet layer as it is.
+
+- Make a virtual MAC from the `NETINFO` MAC by setting the locally administered bit, `$02`, in its first byte.
+- Put the virtual MAC in the BOOTP `chaddr` field and in option 61, the client identifier (`$3D $07 $01` and the six bytes). A server that keys on either one then sees a second machine.
+- Set the BOOTP broadcast flag (`$8000` in `flags`). The server broadcasts its offer and its acknowledgment, and the card passes broadcasts. A reply sent unicast to the virtual MAC never arrives, because the access point has no station at that address.
+- Accept an offer or an acknowledgment only when its `xid` is yours and its `chaddr` is the virtual MAC. Other clients' broadcast replies reach the stack too.
+- Keep the `NETINFO` MAC as the Ethernet source of every frame, the DHCP frames included, and as the sender address in ARP. The virtual MAC appears only inside DHCP messages.
+- Use the same identity for renewals and the release.
+- Send the leased address with `LINK_IP`.
+
+Option 12, the host name, is worth sending so the lease has a name in the router's client list. The card's own lease is named `cogs`.
+
+The Marinetti link layer for CoGS identifies itself this way.
+
+> **Note.**
+> Check the result in `NETINFO`. The `ip` field at offset 1 is the card's address and `gs_ip` is the one the stack reported. If the two are equal, the stack was given the card's lease and the DHCP identity is not reaching the server.
+
+### When the DHCP client cannot be changed
+
+A stack whose DHCP client is fixed has three ways onto the network.
+
+- **A typed-in address.** Give the stack an address on the LAN's subnet that is outside the router's DHCP pool and is not the card's, with the router as gateway, and report it with `LINK_IP`.
+- **NAT mode.** Open with mode `$81` (`$01` without poll mode). The host is 192.168.42.2/24 with gateway and DNS at 192.168.42.1, there is no DHCP and no ARP, and the card translates. `LINK_FRAME` and `LINK_POLL` then carry bare IP datagrams with no Ethernet header. A stack that insists on Ethernet needs the driver to add and remove the header and to answer the stack's ARP requests itself.
+- **The wired port.** With the cable in, the host has its own MAC and the stock client gets its own lease.
 
 ## fujinet-lib over CoGS
 

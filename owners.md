@@ -2,7 +2,7 @@
 
 *Installing and using the CoGS card in an Apple II.*
 
-Describes firmware 1.51 (11/29/2026). Manual revision 43, built 2026-12-02.
+Describes firmware 1.51 (11/29/2026). Manual revision 44, built 2026-12-06.
 
 This is the complete book as one Markdown file, the same text as the HTML and PDF editions at https://a2cogs.com/docs/ (`owners.html`, and the PDF linked there). It exists for people who want to feed the book to an AI assistant or keep it beside their own code; `https://a2cogs.com/llms.txt` indexes this and the other CoGS documents. Bug reports, technical questions and corrections to info@a2cogs.com.
 
@@ -50,6 +50,7 @@ Keys you press are written as they appear on the keyboard: Return, Esc, the arro
 | 41 | 1.51 | Image Manager 1.11 remembers Start and Stop Sharing and starts the share when it opens. Lists for an Apple ][+ and an unenhanced //e from CoGS Catalog Local R/W need Image Manager 1.11 or ACIM 0.5 (Chapter 10). |
 | 42 | 1.51 | CoGS Web on an Apple IIe needs 128K. Chapter 11 says where the memory is and what the program shows on a IIe with 64K and on a ][ or ][+, and Chapter 13 has a row for it. |
 | 43 | 1.51 | The disk for the IIe is CoGS Web 8-bit in the card's catalog and is the third row of Featured. It was CoGS Web IIe before (Chapters 11 and 13). |
+| 44 | 1.51 | No change to this book. Its revision number keeps step with the Technical Reference. |
 
 : Manual revisions
 

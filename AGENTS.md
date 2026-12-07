@@ -39,6 +39,19 @@ When the user booted from the card or mounted your program's volume from it, the
 
 An emulator that serves the disk from a file will not show any of this. Test on a volume the card actually serves.
 
+## A TCP/IP stack of your own over the link layer
+
+A packet driver, a Marinetti link layer, an IP65 driver, or any stack with its own ARP, DHCP and TCP uses five commands: LINK_OPEN (`$40`), LINK_FRAME (`$41`), LINK_CLOSE (`$42`), LINK_IP (`$43`), LINK_POLL (`$44`). Technical Reference Chapter 9, "Your own TCP/IP stack over the link layer", has the full rules. The ones that cost a day when missed:
+
+- Open with mode `$80` (bridge, poll mode, firmware 1.26 or later). Receive by reading LINKQ at +4 and, when it is not zero, sending LINK_POLL; the `$C4` reply is one Ethernet frame or empty. On BAD_FRAME reopen with `$00` and read `$96` events.
+- The MAC is the six bytes at NETINFO offset 21, read after the open. Use it as the Ethernet source and the ARP sender. Never invent a MAC for the Ethernet layer; on Wi-Fi the access point drops a foreign source.
+- On Wi-Fi the stack and the card share that one MAC and are told apart by IP. The card's DHCP client uses the plain MAC and no client identifier, so a stock DHCP client behind the link layer is the same client to the server and is offered the card's own address. The symptom is a lease that "works" and then no reply to anything, because the card never passes the stack unicast addressed to the card's IP.
+- The fix is inside the DHCP messages only. Set bit `$02` in the first byte of the MAC to make a virtual MAC. Put it in `chaddr` and in option 61 (`$3D $07 $01` + 6 bytes). Set the BOOTP broadcast flag (`$8000`), because a unicast reply to the virtual MAC is never delivered. Accept replies only for your `xid` and the virtual `chaddr`. Keep the real MAC as the Ethernet source and in ARP.
+- Send the leased address with LINK_IP. Then compare NETINFO `ip` (the card) with `gs_ip` (the stack). Equal means the identity did not reach the server.
+- The card passes ARP, IPv4 broadcast, and IPv4 unicast to the stack's address. It does not pass IPv4 multicast, IPv6, or unicast to the card's own IP.
+- If the stack's DHCP client cannot be changed: a typed-in address outside the router's pool, NAT mode (`$81`; the host is 192.168.42.2/24, gateway and DNS 192.168.42.1, bare IP datagrams with no Ethernet header), or the wired port, where the host has its own MAC and a stock client gets its own lease.
+- A stack over the link layer gets no TLS from the card. For HTTPS use the card's own commands.
+
 ## Platform
 
 - 8-bit hosts (][+, //e, //c) and the IIGS in emulation mode have 8-bit indexes and none of the 16-bit index rule applies. Everything else does.
