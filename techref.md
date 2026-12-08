@@ -2,7 +2,7 @@
 
 *Architecture, registers, protocol, firmware, and hardware of the CoGS card.*
 
-Describes firmware 1.51 (11/29/2026). Manual revision 44, built 2026-12-06.
+Describes firmware 1.51 (11/29/2026). Manual revision 45, built 2026-12-07.
 
 This is the complete book as one Markdown file, the same text as the HTML and PDF editions at https://a2cogs.com/docs/ (`techref.html`, and the PDF linked there). It exists for people who want to feed the book to an AI assistant or keep it beside their own code; `https://a2cogs.com/llms.txt` indexes this and the other CoGS documents. Bug reports, technical questions and corrections to info@a2cogs.com.
 
@@ -53,6 +53,7 @@ Code examples are 65816 assembly in Merlin and ca65 syntax, ORCA/C, or cc65 C, a
 | 42 | 1.51 | No change to this book. Its revision number keeps step with the Owner's Manual. |
 | 43 | 1.51 | No change to this book. Its revision number keeps step with the Owner's Manual. |
 | 44 | 1.51 | Writing a driver for a TCP/IP stack of your own over the link layer: the five steps, what the card passes to the stack on Wi-Fi and on the wire, the DHCP identity a host stack needs on Wi-Fi, and what to do when its DHCP client cannot be changed (Chapter 9). LINK_IP narrows what the card passes (Chapter 4). |
+| 45 | 1.51 | No change to this book. Its revision number keeps step with the Owner's Manual. |
 
 : Book revisions
 

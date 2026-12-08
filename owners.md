@@ -2,13 +2,13 @@
 
 *Installing and using the CoGS card in an Apple II.*
 
-Describes firmware 1.51 (11/29/2026). Manual revision 44, built 2026-12-06.
+Describes firmware 1.51 (11/29/2026). Manual revision 45, built 2026-12-07.
 
 This is the complete book as one Markdown file, the same text as the HTML and PDF editions at https://a2cogs.com/docs/ (`owners.html`, and the PDF linked there). It exists for people who want to feed the book to an AI assistant or keep it beside their own code; `https://a2cogs.com/llms.txt` indexes this and the other CoGS documents. Bug reports, technical questions and corrections to info@a2cogs.com.
 
 ---
 # About This Manual
-This manual describes the CoGS card running firmware 1.51 (11/29/2026). It covers installing the card in an Apple II, joining a network, booting and browsing disk images, playing audio, viewing pictures, using the card from GS/OS, browsing the web, keeping the firmware current, and solving problems.
+This manual describes the CoGS card running firmware 1.51 (11/29/2026). It covers installing the card in an Apple II, joining a network, booting and browsing disk images, playing audio, viewing pictures, using the card from GS/OS, browsing the web, chatting with other owners, keeping the firmware current, and solving problems.
 
 It is written for anyone who owns a CoGS card. No programming knowledge is needed. Programmers who want the register map, the protocol, and the firmware internals should read the companion book, the *CoGS Technical Reference*.
 
@@ -51,6 +51,7 @@ Keys you press are written as they appear on the keyboard: Return, Esc, the arro
 | 42 | 1.51 | CoGS Web on an Apple IIe needs 128K. Chapter 11 says where the memory is and what the program shows on a IIe with 64K and on a ][ or ][+, and Chapter 13 has a row for it. |
 | 43 | 1.51 | The disk for the IIe is CoGS Web 8-bit in the card's catalog and is the third row of Featured. It was CoGS Web IIe before (Chapters 11 and 13). |
 | 44 | 1.51 | No change to this book. Its revision number keeps step with the Technical Reference. |
+| 45 | 1.51 | CoGS Community Messenger 1.10, a live chat for card owners with private chats and files between friends, has its own chapter (Chapter 12). It covers the IIGS desk accessory and the program for the ][+ and //e. Updating, Troubleshooting and Specifications are now Chapters 13 to 15. |
 
 : Manual revisions
 
@@ -86,7 +87,7 @@ You do not need a boot disk, a storage card, an SD card, or a second computer.
 - The CoGS card, already assembled.
 - This manual, or a card pointing to it at a2cogs.com/manual.
 
-A finished card ships with firmware on it, and later versions arrive over the air from the CoGS menu. Chapter 12 covers updating, including the USB recovery flash.
+A finished card ships with firmware on it, and later versions arrive over the air from the CoGS menu. Chapter 13 covers updating, including the USB recovery flash.
 
 ## Before you install
 
@@ -172,9 +173,9 @@ Any slot from 1 to 7 works.
 
 On a IIGS, slot 7 is the usual choice. Nothing built into the machine uses it, and it is easy to reach. Slot 5 is also common. Slot 3 works, but the card then presents four drives instead of eight, because slot 3 is the slot ProDOS treats as a four-drive card.
 
-Some cards answer the bus for slots they are not plugged into, and CoGS cannot share a slot number with one of those. The A2FPGA (A2N20v2) HDMI card is the one we have met. Its standard firmware emulates a Super Serial Card in slot 2, a Mockingboard in slot 4, and a SuperSprite in slot 7, and it answers reads to all three from wherever it sits (slot 3 on a ROM 01). CoGS in slot 2, 4, or 7 then competes with it for every byte, and a GS/OS boot from the card restarts its progress bar over and over. With an A2FPGA in the machine, put CoGS in slot 5, 6, or 1, or flash the A2FPGA with one of its builds that leaves the slot free (MB4, SSC2, SSC2-MB4, or VIDEO-ONLY). Chapter 13 has the symptoms.
+Some cards answer the bus for slots they are not plugged into, and CoGS cannot share a slot number with one of those. The A2FPGA (A2N20v2) HDMI card is the one we have met. Its standard firmware emulates a Super Serial Card in slot 2, a Mockingboard in slot 4, and a SuperSprite in slot 7, and it answers reads to all three from wherever it sits (slot 3 on a ROM 01). CoGS in slot 2, 4, or 7 then competes with it for every byte, and a GS/OS boot from the card restarts its progress bar over and over. With an A2FPGA in the machine, put CoGS in slot 5, 6, or 1, or flash the A2FPGA with one of its builds that leaves the slot free (MB4, SSC2, SSC2-MB4, or VIDEO-ONLY). Chapter 14 has the symptoms.
 
-An AppleSqueezer with an SD card wants CoGS in any slot but 5. The IIGS's ROM Disk is a unit on the built-in slot 5 SmartPort firmware, and the Squeezer's SD boot rides on it. Setting slot 5 to **Your Card** switches that firmware off, so **Startup = ROM Disk** has nothing to boot, with CoGS in the slot or with the slot empty. Keep slot 5 on **Smart Port**, put CoGS in 7 (or 6, 4, 2, 1), and pick the startup device on purpose. **Startup = Scan** walks 7 down to 1 and finds the CoGS card before the SD, so set **Startup = ROM Disk** when the SD should boot and **Startup = the CoGS slot** when the card should. The SD partitions mount from a CoGS boot too; Chapter 13 has the driver note.
+An AppleSqueezer with an SD card wants CoGS in any slot but 5. The IIGS's ROM Disk is a unit on the built-in slot 5 SmartPort firmware, and the Squeezer's SD boot rides on it. Setting slot 5 to **Your Card** switches that firmware off, so **Startup = ROM Disk** has nothing to boot, with CoGS in the slot or with the slot empty. Keep slot 5 on **Smart Port**, put CoGS in 7 (or 6, 4, 2, 1), and pick the startup device on purpose. **Startup = Scan** walks 7 down to 1 and finds the CoGS card before the SD, so set **Startup = ROM Disk** when the SD should boot and **Startup = the CoGS slot** when the card should. The SD partitions mount from a CoGS boot too; Chapter 14 has the driver note.
 
 On a //e or ][+, slot 7 is again the usual choice. The Autostart ROM looks for a bootable disk from slot 7 down to slot 1. If you want the machine to boot from CoGS without typing a command, put the card in the highest-numbered slot that has a disk controller. If another disk card sits in a higher slot, that card wins the boot scan. You can still start CoGS with `PR#n` from BASIC, where n is the slot number.
 
@@ -234,7 +235,7 @@ On a //e or ][+, `PR#n` from BASIC opens the same menu if the card is answering.
 
 Once you are in the menu, press 8 for **Card Status**. A live card shows the slot number, the firmware version on **About / Update** (press 0), and either a Wi-Fi or Ethernet address after you join a network.
 
-If the menu never appears, work through Chapter 13, starting with the slot setting and the seating of the card.
+If the menu never appears, work through Chapter 14, starting with the slot setting and the seating of the card.
 
 # The CoGS Menu
 
@@ -411,7 +412,7 @@ O sets the offset from UTC (`-5`, `+1`, `+9:30`). A turns auto-write of the Appl
 
 ![About / Update](https://a2cogs.com/docs/img/shots/rom/19-about-update.png){width=80%}
 
-Firmware version and date, the services this card has, and the streaming faces. U opens the updater (Chapter 12). D opens the Support Snapshot, one screen with everything a support question needs: slot, host, firmware, the card's ID, link and address, clock source, uptime, memory (total free and the largest single block), pool and connection counts, and an Errs line that only appears when something has failed and names the cause. Take a photo of it and send it to info@a2cogs.com, or post it in #cogs on the Apple2Infinitum Slack.
+Firmware version and date, the services this card has, and the streaming faces. U opens the updater (Chapter 13). D opens the Support Snapshot, one screen with everything a support question needs: slot, host, firmware, the card's ID, link and address, clock source, uptime, memory (total free and the largest single block), pool and connection counts, and an Errs line that only appears when something has failed and names the cause. Take a photo of it and send it to info@a2cogs.com, or post it in #cogs on the Apple2Infinitum Slack.
 
 The top line of the About page shows the card's ID, eight characters derived from the chip inside the card. It identifies this card if you ever write in for help, and the card sends it along with its firmware version when it talks to a2cogs.com so we can see how many cards are in use and which versions are out there. Nothing else is sent, and there is no account to create.
 
@@ -828,7 +829,7 @@ The lobby does not know the rules of any game, so any two-player game can use it
 
 # Using the Card from GS/OS
 
-On an Apple IIGS running GS/OS the card is also present on the desktop. This chapter covers **CoGS Config**, the CoGS device in the Control Panels window, the CoGS Status desk accessory, and using the card as the network interface for Marinetti.
+On an Apple IIGS running GS/OS the card is also present on the desktop. This chapter covers **CoGS Config**, the CoGS device in the Control Panels window, the CoGS Status desk accessory, and using the card as the network interface for Marinetti. CoGS Web, the web browser, is Chapter 11, and CoGS Community Messenger, the chat, is Chapter 12.
 
 Everything in this chapter needs GS/OS running, and GS/OS needs a IIGS with at least 1 MB of memory. Chapter 5 has the amounts for each kind of disk.
 
@@ -847,7 +848,7 @@ The pages inside **CoGS Config** are the same card menu as Chapter 4, plus play 
 
 ## The CoGS Control Panel device
 
-The **CoGS** CDev lives in `System:CDevs` on a boot volume. It is a file. The ready-to-boot disk `cogsall.2mg` already has it. The install kit `cogsutil.2mg` has it for copying onto your own boot disk. `Read.Me` on the kit lists the destinations. The kit's `Drivers` folder holds `ASSDDriver` for an AppleSqueezer SD card (Chapter 13).
+The **CoGS** CDev lives in `System:CDevs` on a boot volume. It is a file. The ready-to-boot disk `cogsall.2mg` already has it. The install kit `cogsutil.2mg` has it for copying onto your own boot disk. `Read.Me` on the kit lists the destinations. The kit's `Drivers` folder holds `ASSDDriver` for an AppleSqueezer SD card (Chapter 14).
 
 Open **Control Panels** from the Apple menu and choose **CoGS**. The panel is the GS/OS home for status and a few settings. You do not need it for the card to work. **CoGS Config** is enough for disks, audio, and Wi-Fi.
 
@@ -884,7 +885,7 @@ The link layer's **NAT** option puts the GS behind the card's own address instea
 
 ## The ready-to-boot disk
 
-`cogsall.2mg` from the Downloads page is a GS/OS volume with the CDev, the Status NDA, and the Marinetti link layer already in place. Boot it from the card (Browse, or a saved boot disk). The card still installs **CoGS Config** itself. You do not add a CDA file to that disk. `CoGS.Web`, the web browser (Chapter 11), is at the top level of the disk.
+`cogsall.2mg` from the Downloads page is a GS/OS volume with the CDev, the Status NDA, and the Marinetti link layer already in place. Boot it from the card (Browse, or a saved boot disk). The card still installs **CoGS Config** itself. You do not add a CDA file to that disk. `CoGS.Web`, the web browser (Chapter 11), is at the top level of the disk, and **CoGS Messenger** (Chapter 12) is in the Apple menu.
 
 It is a lean System 6.0.4 (fewer inits, fonts and desk accessories than a full install, so it boots quickly through the slot), but its `System:Tools` folder is complete. That is deliberate. The volume streams read-only, so you cannot drop a missing tool onto it the way you would on your own disk. Boot cogsall, mount another volume from Browse or **Disk Drives**, and a program on that volume finds the tool it asks for.
 
@@ -1168,7 +1169,7 @@ This chapter describes version 1.03 of the program. A second program runs on an 
 ## What you need
 
 - An Apple IIGS, ROM 01 or ROM 3, running GS/OS System 6.
-- A CoGS card with firmware 1.50 or later. If the card's firmware is older, the program says so when it starts. Chapter 12 covers updating.
+- A CoGS card with firmware 1.50 or later. If the card's firmware is older, the program says so when it starts. Chapter 13 covers updating.
 - The card joined to a network. Join one in **CoGS Config** (Ctrl-OpenApple-Esc) or in the CoGS control panel. The browser never changes the network settings.
 
 Memory is not a concern on most machines. In the emulator the program ran on a ROM 01 with 1.25 MB and on a ROM 3 with 1 MB.
@@ -1387,7 +1388,7 @@ Style sheets are read for what this screen can show, such as what is hidden, bol
 |---|---|
 | No CoGS card found in slots 1 to 7. | Check that the card's slot is set to Your Card in the Control Panel. |
 | The card is not on a network. | Join one in CoGS Config, then press R. |
-| This card's firmware has no CoGS Web. | Update the firmware from **About / Update** (Chapter 12). |
+| This card's firmware has no CoGS Web. | Update the firmware from **About / Update** (Chapter 13). |
 | Music is playing. Stop the music, then open the page again. | Stop the radio in CoGS Config. |
 | The page has nothing on it until its scripts have run. | The site needs JavaScript. Try a text or lite version of it. |
 | The site answered 403 (or another number). | The site refused the request. Some sites turn away anything that is not a current desktop browser. |
@@ -1402,6 +1403,247 @@ Style sheets are read for what this screen can show, such as what is hidden, bol
 ## Sites that read well
 
 The home page lists them. Text and "lite" editions are the fastest: text.npr.org, lite.cnn.com, cbc.ca/lite, plaintextsports.com. Wikipedia, Hacker News, the Apple II sites, NASA's picture pages and DuckDuckGo's HTML search all work. Large front pages such as cnn.com and nytimes.com open, and take longer because the card has to read several megabytes to find the text.
+
+# CoGS Community Messenger
+
+CoGS Community Messenger is a live chat for people who own a CoGS card, and you use it from the Apple II. Everyone who is signed in is in one room, the Lobby. Two people who agree to be friends also get a private chat and can send each other files.
+
+This chapter describes version 1.10. On an Apple IIGS the program is a desk accessory. A second program runs on an Apple ][+ and a //e. It is described under *On an Apple \]\[+ or //e* at the end of the chapter.
+
+> **Note.**
+> Messages go through the a2cogs server and are stored there, so they could be read by an admin. The program says so the first time it opens.
+
+## What you need
+
+- An Apple IIGS, ROM 01 or ROM 3, running GS/OS System 6. The desk accessory has run on System 6.0.4 and on System 6.1.
+- A CoGS card with firmware 1.51 or later. Chapter 13 covers updating.
+- The card joined to a network. Join one in **CoGS Config** (Ctrl-OpenApple-Esc) or in the CoGS control panel.
+
+There is no account to make and no password. The card signs you in, and the server knows you by your card. The name you pick belongs to the card, so it is the same from any boot disk and from either program.
+
+## Opening it
+
+Choose **CoGS Messenger** from the Apple menu. It is a desk accessory, so it opens on top of whatever desktop program is running. The desktop has to be in 640 mode, as the Finder's is. In a program with a 320 mode desktop the window asks you to close it and open it from the Finder.
+
+Four boot disks in the card's catalog have the accessory in place. Under Browse Disks they are **CoGS Boot Disk (cogsall)**, **CoGS Boot (System 6.1)**, **CoGS Boot + Squeezer (cogsasq)** and **GS FLY 40th Anniversary Boot (gsfly)**. Boot one and it is in the Apple menu.
+
+For a GS/OS disk of your own, the file is `Desk.Accs/CoGS.Messenger` on **CoGS Util Kit (cogsutil)**, which is under Featured. Copy it into `System:Desk.Accs` on your boot disk and restart.
+
+The first time, the window shows the notice about the server. Click OK, and it asks for a name. A name is 3 to 12 letters, digits, dots or dashes. Type one and press Return. A name someone else already has is refused. So is one that only looks different from theirs, such as the same letters in the other case or a 0 for an O. Until you pick a name the others see you as `CoGS-` and four characters.
+
+## The window
+
+![The Lobby, with the list of people in it open.](https://a2cogs.com/docs/img/messenger/lobby.png){width=80%}
+
+The left side is the list. Your name and your status are at the top. Under them is the Lobby row with the number of people signed in, then **Friends**, with the ones who are online above the ones who are offline. **Mute** and **Options** are at the bottom.
+
+The right side is the conversation. It has a tab for the Lobby and a tab for each friend you have open, the lines themselves, the line you type and the **Send** button.
+
+The triangle on the Lobby row opens a list of everyone in the Lobby. The dot beside a name is green when that person is online, yellow when away and red when busy. A second click on the triangle shuts the list. The triangles beside **Online** and **Offline** do the same for your friends. Each part of the list gets a scroll bar when it has more rows than fit.
+
+A number in a yellow box at the right of a row counts the lines there that you have not seen.
+
+## Chatting
+
+Type a line and press Return, or click **Send**. A line can be 200 characters long. It goes to the tab in front, so a line typed in the Lobby is read by everyone and a line typed in a friend's tab is read by that friend alone.
+
+| Key | What it does |
+|---|---|
+| Return | Send the line |
+| Left, Right | Move the cursor along the line |
+| Delete | Rub out the character before the cursor |
+| Esc | Empty the line, or put away a box |
+| Up, Down | Scroll the conversation three lines |
+
+: CoGS Messenger keys on a IIGS
+
+The conversation has a scroll bar as well. When its first line is showing, Up fetches older lines from the server. The server keeps the last 200 lines of the Lobby, and the lines of a private chat for 30 days.
+
+A line that starts with `*` is news from the server. It tells you that someone joined, went away with a note, is busy or is back.
+
+Click a friend's row to open the private chat in a tab of its own. A line from a friend opens the tab by itself. A message to a friend who is not signed in waits on the server, and the friend sees it the next time the program opens.
+
+![A private chat. The **File...** button is there in a friend's tab.](https://a2cogs.com/docs/img/messenger/chat.png){width=80%}
+
+The box at the left of a friend's tab closes the tab. The conversation is still there when you open it again.
+
+## Friends
+
+To ask someone to be friends, click the name in the Lobby's list, or click the name at the start of one of that person's lines in the Lobby. A box asks whether to ask. Click **Ask**.
+
+![Asking someone in the Lobby's list.](https://a2cogs.com/docs/img/messenger/ask.png){width=80%}
+
+The other person sees a box with **Accept** and **Decline**. Esc leaves the question for later, and it waits 7 days for an answer.
+
+![Someone asks you.](https://a2cogs.com/docs/img/messenger/wants.png){width=80%}
+
+When the answer is Accept, each of you is in the other's Friends list and a line says you are friends now. When it is Decline, a line tells the one who asked.
+
+To drop a friend, open that friend's tab, click **Options** and then **Forget Friend**. You leave each other's lists. The other person is not told.
+
+## Away, Busy and Offline
+
+The pop-up beside your name sets how the others see you.
+
+![The status pop-up.](https://a2cogs.com/docs/img/messenger/status-menu.png){width=80%}
+
+- **Online** is the green dot.
+- **Away** is the yellow dot. The line at the bottom then takes a note of up to 40 characters, such as `soldering`, and the others see it in the line that says you are away. Press Return with the note, or with nothing typed for no note.
+- **Busy** is the red dot. The sound for a new line is off while you are busy and goes back to how it was afterward.
+- **Offline** shows you to the others as signed out. You still read and write as before.
+
+![Away, with the note being typed.](https://a2cogs.com/docs/img/messenger/away.png){width=80%}
+
+## Sending a file
+
+Files go between friends. Open the friend's tab and click **File...**. The standard GS/OS file dialog opens. Pick the file, and a box asks whether to send it. Click **Send**.
+
+![The question before a file is sent.](https://a2cogs.com/docs/img/messenger/send.png){width=80%}
+
+A box shows how far the file has gone, and **Stop** ends it. You can go on chatting while it moves.
+
+![A file on its way.](https://a2cogs.com/docs/img/messenger/sending.png){width=80%}
+
+- A file can be as big as 34 MB, which is enough for a 32 MB hard disk image.
+- The friend does not have to be signed in. The file waits on the server for 7 days.
+- Three of your files can be waiting at one time. A fourth has to wait until one of them is saved, declined or runs out.
+- The file keeps its ProDOS type and auxiliary type. Only the data fork is sent, so a file with a resource fork is refused. Pack it with GS-ShrinkIt and send the archive.
+
+The file's line in the conversation says how it stands. It reads `Waiting` with the days left, then that your friend saved it or declined it, or that it ran out after 7 days.
+
+A stock IIGS saves a file at about 14 KB a second and sends one at about 16, so an 800K disk image takes about a minute. With an AppleSqueezer a save runs at about 35 KB a second.
+
+Leave the window open until the file is done. It can be any of its three sizes. Closing it stops the file.
+
+## Saving a file a friend sends
+
+A file a friend sends shows as a box in that friend's tab, with the file's name, size and kind and how many days it is kept.
+
+![A file from a friend.](https://a2cogs.com/docs/img/messenger/offer.png){width=80%}
+
+**Save...** opens the standard GS/OS save dialog, so the file can go on any disk GS/OS has mounted. **Decline** refuses it, and your friend's line says so. While the file is being saved, **Stop** ends the save and leaves the file waiting for you.
+
+The disk has to be one you can write to. A boot disk streamed from the card's catalog is read-only, so pick another disk in the dialog.
+
+## Sound and Options
+
+A line from someone else plays a sound when it arrives. **Mute** turns the sound off, and the button then reads **Unmute**.
+
+**Options** opens a box in the conversation.
+
+![Options, in a friend's tab.](https://a2cogs.com/docs/img/messenger/options.png){width=80%}
+
+- **Change...** lets you pick a new name. So does a click on your name at the top of the list. A name can be changed once every 10 minutes. Sooner than that, the program says how many minutes to wait.
+- **Sound** picks what a new line plays. The choices are the program's own sound, the system beep and none.
+- **Clear Conversation** empties the conversation in front on this IIGS. The server still has the lines, and Up at the top brings them back.
+- **Forget Friend** is described under *Friends*. It is gray in the Lobby.
+
+The program's version is at the bottom of the box. **Done**, Return or Esc puts the box away.
+
+Mute, the sound and whether the Lobby's list is open are kept in `System:Preferences:CCM.Prefs` on the boot disk. On a boot disk streamed from the card's catalog, which is read-only, they are not kept.
+
+## Three sizes
+
+The zoom box at the right of the title bar goes round three sizes.
+
+The first is the whole window. The second is the list alone, a narrow window titled `CCM` that leaves the rest of the desktop free. A click on a row there opens the whole window on that conversation.
+
+![The list alone.](https://a2cogs.com/docs/img/messenger/list.png){width=80%}
+
+The third is a strip one line high along the bottom of the screen. It shows the newest line and where the lines you have not read are. Click it to open the whole window.
+
+![The strip.](https://a2cogs.com/docs/img/messenger/strip.png){width=80%}
+
+## Music
+
+Messenger and the card's radio do not use the card at the same time. While music plays, the window says `Paused while the radio plays` and nothing is sent or fetched. Stop the music in **CoGS Config** (Chapter 6) and the lines that were said in the meantime arrive.
+
+## On an Apple ][+ or //e
+
+A second program runs under ProDOS 8 on an Apple ][+, a //e and a IIGS. It is a 40-column text program with no mouse. It signs in to the same Lobby as the IIGS accessory, and friends, private chats, files and the Away and Busy states are all there. It has no list of the people in the Lobby. The top line shows how many are there.
+
+The disk is **CoGS Messenger 8-bit** in the card's catalog, a 140K ProDOS disk that starts the program when it boots. It is under Featured as well. From another ProDOS disk, run `CCM.SYSTEM`. `COGS.SYSTEM` on the same disk is the card's console, and joining a network is done there.
+
+The first time, the program shows the notice about the server. Press Return, type a name and press Return again.
+
+![The Lobby on a //e.](https://a2cogs.com/docs/img/messenger/a2-lobby.png){width=80%}
+
+There are two screens. One is a conversation, with the line you type at the bottom. The other is the list, with the Lobby in its first row and a row for each friend. Esc goes from one to the other, and the bottom rows of each screen name its keys.
+
+![The list.](https://a2cogs.com/docs/img/messenger/a2-list.png){width=80%}
+
+| Key | What it does |
+|---|---|
+| Up, Down | Move the bar. On a ][+ use Left and Right |
+| Return | Open the Lobby or the friend on the bar |
+| A | Ask someone to be friends. Type the name |
+| F | Forget the friend on the bar |
+| S | Set your status, then 1 Online, 2 Away, 3 Busy or 4 Offline |
+| M | Mute on and off |
+| N | Change your name |
+| Ctrl-N | Go to the next conversation with new lines |
+| Esc | Back to the conversation |
+| Q | Quit |
+
+: Keys on the list
+
+| Key | What it does |
+|---|---|
+| Return | Send the line |
+| Left or Delete | Rub out the last character |
+| Ctrl-X | Empty the line |
+| Up, Down | Scroll. Up at the top fetches older lines. On a ][+ use Ctrl-K and Ctrl-J |
+| Ctrl-N | Go to the next conversation with new lines |
+| Ctrl-A | Ask someone to be friends |
+| Ctrl-F | In a friend's chat, send a file or answer one that is waiting |
+| Ctrl-C | Stop the file that is moving |
+| Esc | The list |
+| Ctrl-Q | Quit |
+
+: Keys in a conversation
+
+In the Lobby, Ctrl-A fills in the name of the last person who spoke and is not a friend yet. Press Return to ask that person, or type another name. When someone asks you, a line near the bottom says so. Press Esc for the list, where the question is the first row, then Return, then Y or N.
+
+Away asks for a note. Press Return alone for none.
+
+A file is sent and saved by its ProDOS path, such as `/DISK/FOLDER/NAME`. Press Ctrl-F in a friend's chat and type the path of the file to send. `?` lists the files in the folder typed so far, or the disks when the path is `/` alone, and `?` again shows the next page of a long folder. Return takes the path, and Y sends the file.
+
+![`?` lists the folder while a path is typed.](https://a2cogs.com/docs/img/messenger/a2-path.png){width=80%}
+
+When a file from the friend is waiting, Ctrl-F shows it with four keys. S saves it and asks for a path, D declines it, O goes to the next file that is waiting, and F sends one of your own. One file moves at a time, and Ctrl-C stops it.
+
+![A file waiting, with its keys.](https://a2cogs.com/docs/img/messenger/a2-file.png){width=80%}
+
+On a ][+ everything is in upper case.
+
+![The Lobby on a \]\[+.](https://a2cogs.com/docs/img/messenger/a2-plus-lobby.png){width=80%}
+
+Mute is kept in a file named `CCM.PREFS` on the program's disk. The card streams the catalog copy of the disk read-only, so that copy can't save a file a friend sends and does not keep the setting. To have both, boot the disk from **CoGS Catalog Local R/W**, the copy of the catalog that Image Manager keeps on your own computer, or put the disk image on your own share and boot it from **Your source** (Chapter 5).
+
+## Messages
+
+| The program says | What to do |
+|---|---|
+| No CoGS card found | On a IIGS, check that the card's slot is set to Your Card in the Control Panel. |
+| The card is not on a network | Join one in **CoGS Config**. The program signs in by itself once the card has an address. |
+| This card is not on the list yet | The server has no record of this card. Write to info@a2cogs.com (Chapter 14, *Asking for help*). |
+| The server is closed for now | The server is not taking sign-ins. Try again later. |
+| Cannot find the server, or No answer from the server | The card could not reach the server. The program keeps trying. Check **Card Status** for an address. |
+| That name is taken. Try another | Someone else has that name. |
+| That name will not do. Try another | A name is 3 to 12 letters, digits, dots or dashes. A few names are kept back. |
+| Too soon. Try again in 8 minutes (or another number) | A name can be changed once every 10 minutes. |
+| Too fast. Wait a moment and send again | Lines were sent faster than the server takes them. |
+| You two are not friends. Ask in the Lobby | A private line or a file needs the two of you to be friends. The other person may have forgotten you. |
+| Three of your files are still waiting | One has to be saved, declined or run out before you send another. |
+| That file is too big to send | A file can be 34 MB at most. |
+| That file has a resource fork | Pack it with GS-ShrinkIt and send the archive. |
+| The file stopped coming | The server stopped answering during a save. The file still waits for you. Save it again. |
+| No answer from the server. The file was not sent | The server stopped answering during a send. Send the file again. |
+| That disk is full | Save the file to a disk with more room. It still waits for you. |
+| Paused while the radio plays | Stop the music in **CoGS Config**. |
+| CoGS Messenger needs the 640 mode desktop | Close the window and open it from the Finder. |
+
+: CoGS Community Messenger messages
 
 # Updating the Firmware
 
@@ -1466,7 +1708,7 @@ This chapter lists the problems you are most likely to meet, what causes them, a
 |:-------------|:-----------|
 | IIGS starts from another slot | Set **Your Card** and **Startup Slot**. Restart. |
 | No menu when you hold M or C | Reseat the card. Confirm the slot number. Try `PR#n` on a //e. |
-| Menu appears, About shows no version | Power cycle the computer. If it stays blank, recover firmware over USB (Chapter 12). |
+| Menu appears, About shows no version | Power cycle the computer. If it stays blank, recover firmware over USB (Chapter 13). |
 | GS/OS desktop, no CoGS drives | The boot disk is not the card, or the mounts are empty. Hold M, check Disk Drives. |
 | AppleSqueezer: Startup = ROM Disk stops booting the SD | Slot 5 is set to Your Card. Set it back to Smart Port and move CoGS to another slot. See "AppleSqueezer with an SD card". |
 | AppleSqueezer: booted from CoGS, only the first SD partition shows | The boot disk needs `ASSDDriver`. The streamed disks have it since 2026-10-29; for your own disk, copy it from cogsutil. |
@@ -1475,7 +1717,7 @@ This chapter lists the problems you are most likely to meet, what causes them, a
 
 : Card not seen
 
-A finished card ships with firmware. If the Pico has been reflashed, it needs the radio build UF2 (Chapter 12) before any of the above can work.
+A finished card ships with firmware. If the Pico has been reflashed, it needs the radio build UF2 (Chapter 13) before any of the above can work.
 
 ## The card cannot join Wi-Fi
 
