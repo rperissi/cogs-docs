@@ -2,7 +2,7 @@
 
 *Installing and using the CoGS card in an Apple II.*
 
-Describes firmware 1.51 (11/29/2026). Manual revision 45, built 2026-12-07.
+Describes firmware 1.51 (11/29/2026). Manual revision 47, built 2026-12-14.
 
 This is the complete book as one Markdown file, the same text as the HTML and PDF editions at https://a2cogs.com/docs/ (`owners.html`, and the PDF linked there). It exists for people who want to feed the book to an AI assistant or keep it beside their own code; `https://a2cogs.com/llms.txt` indexes this and the other CoGS documents. Bug reports, technical questions and corrections to info@a2cogs.com.
 
@@ -13,7 +13,7 @@ This manual describes the CoGS card running firmware 1.51 (11/29/2026). It cover
 It is written for anyone who owns a CoGS card. No programming knowledge is needed. Programmers who want the register map, the protocol, and the firmware internals should read the companion book, the *CoGS Technical Reference*.
 
 ## How this manual is organized
-Chapter 1, *Read This First*, is two pages on what the card is and what you need. Chapter 2, *Quick Start*, gets a card from the box to a running disk image. The chapters after that cover one part of the card each, in the order you are likely to meet them. The last two chapters are *Troubleshooting* and *Specifications*.
+Chapter 1, *Read This First*, is two pages on what the card is and what you need. Chapter 2, *Quick Start*, gets a card from the box to a running disk image. The chapters after that cover one part of the card each, in the order you are likely to meet them. *Troubleshooting* and *Specifications* come after those. The last chapter, *CoGS for MegaFlash on the Apple IIc*, is for a IIc or IIc Plus with a MegaFlash board, which runs CoGS without a card.
 
 ## Conventions
 Keys you press are written as they appear on the keyboard: Return, Esc, the arrow keys, and combinations such as Ctrl-OpenApple-Esc. Menu items, buttons, and screen names are in **bold**. Text you type, file names, and anything the screen shows verbatim are in `monospace`.
@@ -52,6 +52,8 @@ Keys you press are written as they appear on the keyboard: Return, Esc, the arro
 | 43 | 1.51 | The disk for the IIe is CoGS Web 8-bit in the card's catalog and is the third row of Featured. It was CoGS Web IIe before (Chapters 11 and 13). |
 | 44 | 1.51 | No change to this book. Its revision number keeps step with the Technical Reference. |
 | 45 | 1.51 | CoGS Community Messenger 1.10, a live chat for card owners with private chats and files between friends, has its own chapter (Chapter 12). It covers the IIGS desk accessory and the program for the ][+ and //e. Updating, Troubleshooting and Specifications are now Chapters 13 to 15. |
+| 46 | 1.51 | CoGS for MegaFlash, firmware that puts CoGS on an Apple IIc or IIc Plus with a MegaFlash board, has its own chapter (Chapter 16). It covers installing and unlocking the firmware, the two streamed drives, the keys at power-on, Install to Flash, Uthernet II emulation, CoGS Web 8-bit and updating. |
+| 47 | 1.51 | Make Pictures Disk in Image Manager 1.12 and ACIM 0.6 writes a folder's converted pictures to a ProDOS disk image as standard super hi-res files (Chapter 10). The scanned pictures can be downloaded from a2cogs.com/catalog, one picture or a week as a disk (Chapter 7). |
 
 : Manual revisions
 
@@ -707,6 +709,8 @@ Return or V opens the still. N and P walk the list. Esc returns to the list.
 
 M is its own store (scanned pictures grouped by week), not part of Find or the A to Z index. Open a week, then N or P to the next week. L from the week list searches every week.
 
+The same pictures are on the web at a2cogs.com/catalog. There every picture has a **Download for the Apple II** link that saves it as a single file, and each week has one that saves the whole week as a ProDOS disk image.
+
 ## Slideshow
 
 S on a list starts a show. With nothing marked it runs the whole folder from the row you are on to the last picture, fetching the later pages as it goes, so the full A to Z plays through without stopping at a page edge. Inside a week of scanned images the show keeps going into the next week when the current one ends, so S on week 01 runs every scanned image the card knows about (the prompt gives the count). Mark stills with Space first and the show walks the marks instead. The prompt before the show says which it will do. Esc stops it and puts you back on the list, on the page the show reached.
@@ -715,7 +719,7 @@ S on a list starts a show. With nothing marked it runs the whole folder from the
 
 The viewer speaks SHR, HGR, and DHGR. Those are the three format rows on the hub. 3200-color stills are not shown. An 8-bit machine does not have this menu.
 
-Your own stills use the same Image Manager share (Chapter 10). Drop a JPEG, PNG, or the other formats that chapter lists. Image Manager converts each one to a 320 by 200 SHR. If those files are skipped, open **Conversion tools...** in Image Manager and Copy the python3 line. Save the share URL on the Pictures slot of **Image/Audio Source**. Native `.shr` files go through as-is.
+Your own stills use the same Image Manager share (Chapter 10). Drop a JPEG, PNG, or the other formats that chapter lists. Image Manager converts each one to a 320 by 200 SHR. If those files are skipped, open **Conversion tools...** in Image Manager and Copy the python3 line. Save the share URL on the Pictures slot of **Image/Audio Source**. Native `.shr` files go through as-is. To have the converted pictures as files on the Apple II, make a pictures disk (Chapter 10).
 
 # The Game Room
 
@@ -1055,6 +1059,26 @@ Browse Pictures lists the still. Return or V opens it like catalog box art. The 
 
 Image Manager's share is SHR. HGR and DHGR stills in the a2cogs.com catalog are a different source. Drop those native files on a2cogs, not in this folder, if you want those formats.
 
+## Pictures disks
+
+A picture you drop in the library is converted for the card's viewer, and the converted picture stays in Image Manager's cache, where nothing on the Apple II can reach it as a file. **Make Pictures Disk** writes a folder's converted pictures to a ProDOS disk image as standard super hi-res screen files (type `$C1`, 32,768 bytes), the kind IIGS paint programs and picture viewers open. Requires Image Manager 1.12.
+
+Select a folder in the sidebar and click **Make Pictures Disk**, next to Rescan above the list. The button is there when the list is showing pictures and the folder has converted ones. The same command is on a folder's right-click menu and in the Help menu. The disk gets every converted picture in that folder and in the folders under it, and those folders are directories on the disk. With the library's own row selected it gets every picture in the library. To put only some pictures on a disk, put them in a folder of their own first.
+
+The disk is written at the top of the library and named for the folder. A folder named Vacation makes `Vacation Pictures.po` with the volume name `/VACATION`, and the whole library makes `All Pictures.po`. When two folders of pictures have the same name, each takes the name of the folder above it as well, as in `Games Box Art Pictures.po`. The disk lists with your other disk images. On the Apple II it is on Browse Disks under Your source. Mount it and the pictures are files on the desktop. CiderPress opens the same `.po`.
+
+| Pictures | What is written |
+|:---------|:----------------|
+| 24 or fewer | An 800K disk image, which also fits a 3.5 inch disk |
+| 25 to about 1,000 | One disk image as large as it needs to be, up to 32 MB |
+| More than that | A set, `Vacation Pictures Disk 1.po`, `Disk 2.po` and so on |
+
+: Size of a pictures disk
+
+A pictures disk is an ordinary disk image once it is written. It follows the Writable switch like the rest of the share, and Image Manager does not change it again. Pictures added to the folder later are not added to the disk, so choose Make Pictures Disk again for a new one. If a disk of that name is already in the library, Image Manager asks first. **Replace** writes over it. **Keep Both** writes a second disk with the next number in its file name and its volume name (`Vacation Pictures 2.po`, `/VACATION.2`), so both can be mounted together.
+
+A name on the disk is the picture's file name in ProDOS form, 15 characters at most, so `Sunset at the beach.jpg` is `SUNSET.AT.THE.B`. Pictures that are still converting are left out, and so is a `.shr` file that is not one plain 320 by 200 screen. The message when the disk is written counts them. The disk is not a startup disk.
+
 ## Pointing the card at your share
 
 1. Open the card menu (hold M at power-on) or **CoGS Config**.
@@ -1148,9 +1172,11 @@ It runs on a Mac from 10.4 Tiger onward (PowerPC or Intel), on Linux, a Raspberr
 
 ![ACIM, the text edition](https://a2cogs.com/docs/img/shots/acim-tui.png){width=100%}
 
-The screen shows the **Image Source URL** to type on the card (or press S on the card's Image Source page to find it), the folder tree with `][` on the folders the card shows as categories, the items in the selected folder with a B on the ones that boot, and a log of what the card is fetching. Keys: **Tab** between the tree and the list, arrows to move, **C** marks or unmarks a folder as a category, **P** prefixes subfolder names inside a category, **W** flips Writable, **B** starts or stops sharing (ACIM starts with sharing on every time it runs), **R** rescans, **L** shows the full log, **?** help, **Q** quits.
+The screen shows the **Image Source URL** to type on the card (or press S on the card's Image Source page to find it), the folder tree with `][` on the folders the card shows as categories, the items in the selected folder with a B on the ones that boot, and a log of what the card is fetching. Keys: **Tab** between the tree and the list, arrows to move, **C** marks or unmarks a folder as a category, **P** prefixes subfolder names inside a category, **W** flips Writable, **E** makes a pictures disk, **B** starts or stops sharing (ACIM starts with sharing on every time it runs), **R** rescans, **L** shows the full log, **?** help, **Q** quits.
 
 CoGS Catalog Local R/W works the same way in ACIM 0.3 or later. **M** downloads the catalog the first time and jumps to its section after that. **S** syncs, **X** resets the selected disk image or all of Yours (Local), **O** sorts by name or by status, and **D** removes the copy after asking twice. In the lists `*` is Yours (Local), `!` is Newer on a2cogs and `+` is Added (Local). `--local-dir` puts the copy in a folder you name, and `--no-auto-sync` leaves syncing to the S key. In line mode the same commands start with `m`: `m download`, `m sync`, `m list`, `m reset`, `m remove`.
+
+Pictures disks work the same way in ACIM 0.6 or later. **E** on a folder writes the disk, and with the top row of the tree selected it takes every picture in the library. If a disk of that name is already there, **Y** replaces it and **K** keeps both. In line mode it is `e` and the folder's name, and `?` lists the other forms. Both programs write the same disk from the same folder.
 
 Disk images need nothing extra. Audio converts through ffmpeg if it is installed, or through the Mac's own `afconvert` on any Mac; pictures convert when Python 3 with Pillow and numpy is present, through the `img2shr.py` in the zip. Without those, `.pcm` and `.shr` files you already have still share as they are. Conversions are cached under `~/Library/Caches/CoGSImageManager` on a Mac, `~/.cache/cogs-image-manager` on Linux and `%LOCALAPPDATA%\CoGSImageManager\cache` on Windows, so a folder converts once.
 
@@ -1164,7 +1190,7 @@ Any HTTP or HTTPS server that supports range requests can host files the card al
 
 CoGS Web is a web browser for the Apple IIGS. It needs a CoGS card. The card fetches a page over Wi-Fi or Ethernet, reads its HTML and style sheets, lays it out with the IIGS's own fonts and draws it. The IIGS shows the result and sends back your keys and clicks.
 
-This chapter describes version 1.03 of the program. A second program runs on an Apple IIe. It is described under *On an Apple IIe* at the end of the chapter.
+This chapter describes version 1.03 of the program. A second program, CoGS Web 8-bit, runs on an Apple IIe and on a IIGS in its 8-bit mode. It is described under *CoGS Web 8-bit* at the end of the chapter.
 
 ## What you need
 
@@ -1304,9 +1330,9 @@ T goes round them and back to 640 x 200. On a machine without a Turbo these thre
 
 ![A photograph on the 256-color screen.](https://a2cogs.com/docs/img/cogsweb/turbo-256-apod.png){width=80%}
 
-## On an Apple IIe
+## CoGS Web 8-bit
 
-A second program runs on an Apple IIe. The card draws the same pages for the double hi-res screen and the IIe copies the rows it is sent. It has run on a real IIe with a composite color monitor, and on a IIGS.
+CoGS Web 8-bit is a second program, for ProDOS 8. It runs on an Apple IIe with 128K and on a IIGS in its 8-bit mode. The card draws the same pages for the double hi-res screen and the Apple II copies the rows it is sent. It has run on a real IIe with a composite color monitor, and on a IIGS.
 
 What it needs:
 
@@ -1348,7 +1374,7 @@ There are no menus and no mouse. The top line has the keys for forward, back and
 | ? | List the keys |
 | Q | Quit |
 
-: CoGS Web keys on a IIe
+: CoGS Web 8-bit keys
 
 **W** is for the monitor you have. A color monitor turns single dots into colors, so the browser starts in wide text, about 40 columns, where every pixel is two dots. On a monochrome monitor press W for small text at 560 dots across, about 80 columns. D, the dark page, gives green or amber text on black there.
 
@@ -1364,7 +1390,7 @@ Return on a text box, or G, asks for a line at the foot of the screen. Return se
 
 ![Typing into a search box.](https://a2cogs.com/docs/img/cogsweb/iie-search-4.png){width=80%}
 
-The IIe program does not save files to disk. A link to a zip or a disk image opens the page about the file, and the browser says it can't save it.
+The 8-bit program does not save files to disk. A link to a zip or a disk image opens the page about the file, and the browser says it can't save it.
 
 The same disk runs on a IIGS in its 8-bit mode. There it starts in small text with pictures in dots, which the IIGS's RGB monitor shows cleanly, and M brings the color back.
 
@@ -1378,7 +1404,7 @@ The CoGS card's radio and the browser both want the same memory on the card, so 
 - The card speaks TLS 1.2. Most sites still accept it. One that accepts only TLS 1.3 will not open.
 - There is no sound or video.
 - Files can't be uploaded, and pages can't be printed.
-- The IIe program has no menus, no mouse and no saving of files.
+- The 8-bit program has no menus, no mouse and no saving of files.
 
 Style sheets are read for what this screen can show, such as what is hidden, bold and italic, and alignment. Colors, widths and positions from a style sheet are not used, so a page reads as a column of text and pictures and not as a copy of its desktop layout.
 
@@ -1395,8 +1421,8 @@ Style sheets are read for what this screen can show, such as what is hidden, bol
 | Done, but the disk would not take COGSWEB.CFG, so it lasts until Q. | The disk is locked or streamed. Copy the program to a disk you can write. |
 | The Turbo pages need an AppleSqueezer GS Turbo (core 27). | T was pressed on a machine without one. |
 | Waiting for the card... | Shown for a few seconds when the browser is the first program after a boot, while the card finishes installing CoGS Config. |
-| This Apple IIe has 64K of memory. | The IIe program needs 128K, which is the Extended 80-Column Card in the auxiliary slot. See *On an Apple IIe* in this chapter. |
-| This is an Apple ][ or ][+. | The IIe program needs an Apple IIe with 128K, or a IIGS. |
+| This Apple IIe has 64K of memory. | The 8-bit program needs 128K, which is the Extended 80-Column Card in the auxiliary slot. See *CoGS Web 8-bit* in this chapter. |
+| This is an Apple ][ or ][+. | The 8-bit program needs an Apple IIe with 128K, or a IIGS. |
 
 : CoGS Web messages
 
@@ -1869,6 +1895,298 @@ These are the lines you will see most often.
 | Not shown | 3200-color stills |
 
 : Audio and picture specifications
+
+# CoGS for MegaFlash on the Apple IIc
+
+An Apple IIc has no slots, so a CoGS card cannot go in one. MegaFlash is a board that fits inside the IIc and carries a Raspberry Pi Pico 2 W, the same processor and Wi-Fi radio the CoGS card has. CoGS for MegaFlash is firmware for that Pico. It adds the CoGS menu, the disk catalog and CoGS Web to the IIc. MegaFlash's flash drives, boot menu, control panel and clock are still available.
+
+This chapter covers what is different on a IIc. The rest of the manual is written for the CoGS card. Where another chapter says the card, read MegaFlash.
+
+| Chapter | On a IIc |
+|:--------|:---------|
+| 3, Installing the Card | Does not apply. See *Installing the firmware* below. |
+| 4, The CoGS Menu | The same pages, with a **Settings** row and a **Boot** row added. |
+| 5, Disks | The same catalog and the same marks on each row. There are two streamed drives, D1 and D2, and MegaFlash's flash drives come after them. |
+| 6, 7 and 9, Audio, Pictures and GS/OS | IIGS only. |
+| 8 and 12, The Game Room and Messenger | Not on a IIc. Those programs look for a CoGS card in a slot. |
+| 10, Sharing Your Own Disks | The same. A share is saved on **Image/Audio Source** and opens from Browse Disks. |
+| 11, CoGS Web | The 8-bit program, **CoGS Web 8-bit**, runs on a IIc. See *CoGS Web* below. |
+| 13, Updating the Firmware | From the menu, with one more step. See *Updating* below. |
+
+: The other chapters on a IIc
+
+## What you need
+
+- An Apple IIc or IIc Plus with a MegaFlash board installed and working. MegaFlash needs its own ROM chip in the IIc. If the IIc has a ROMX in the ROM socket, the MegaFlash ROM chip has to go in instead.
+- A Raspberry Pi Pico 2 W on the board. The firmware does not run on the older Pico W.
+- A Wi-Fi network on 2.4 GHz and its password. Wi-Fi joins WPA2 and WPA2/WPA3 mixed networks. A WPA3-only network will not join. MegaFlash has no Ethernet port, so Wi-Fi is the only way onto the network.
+- A computer and a Micro-USB cable, for the one-time first install. The Pico's socket is Micro-USB. The other end is USB-A or USB-C, whichever your computer has. The cable has to carry data. One that only charges will not work.
+- The unlock code from your order email.
+
+## What changes from the stock MegaFlash firmware
+
+CoGS for MegaFlash replaces the firmware the board came with. The flash drives and what is on them are kept.
+
+- There is no RAM disk and no Slinky memory card emulation. CoGS uses that memory for secure connections.
+- Disk images are not transferred over Wi-Fi by TFTP. Browse Disks and the streamed drives do that job. Transfer over USB in terminal mode is still in the control panel.
+- Network time comes from CoGS. Set the offset from UTC on **Clock & Time** in the CoGS menu. MegaFlash's own Network Time Sync and time zone settings are not used.
+- The Wi-Fi test in MegaFlash's control panel answers that there is no Wi-Fi. Join the network from the CoGS menu.
+- Uthernet II emulation is off until you switch it on. See *Uthernet II emulation* below.
+
+## Installing the firmware
+
+The firmware is one file, `cogs-megaflash-1.51.uf2`, sent by email after an order. The same email has your unlock code. The file is copied from your computer to the Pico on the MegaFlash board over a Micro-USB cable.
+
+1. Switch the IIc off, open the case and fold the keyboard over so you can reach the Pico on the MegaFlash board. The board can stay where it is.
+2. Hold down the white BOOTSEL button on the Pico. While holding it, plug the Micro-USB cable into the Pico and the other end into your computer. Wait a few seconds and let go.
+3. A drive named `RP2350` appears on the computer. If the drive is named `RPI-RP2`, stop. That board has a Pico W, and this firmware is not for it.
+4. Copy the uf2 file to the `RP2350` drive. The drive goes away by itself when the copy is done.
+5. Unplug the cable and close the IIc.
+
+If no drive appears, try the steps again with the button held down before the cable goes in. If there is still no drive, the cable is the likely cause. Many Micro-USB cables only charge and carry no data.
+
+This is the only time the USB cable is needed. Later versions install from the CoGS menu.
+
+## Unlocking
+
+The firmware is locked until it has been unlocked once with the code from your order email. Until then the flash drives and the CoGS menu are off, and every power-on opens the Unlock page. One code unlocks one MegaFlash.
+
+```
+ CoGS for MegaFlash is locked.
+
+ Unlock it once with the code from
+ your order email.
+
+
+>1 Join Wi-Fi       Not joined
+ 2 Enter the code   Join Wi-Fi first
+```
+
+1. Press Return on **Join Wi-Fi**. The Wi-Fi page opens. Press Return to scan, press the digit next to your network, type its password and press Return.
+2. When the page says the network is saved, press Esc. The code entry opens.
+3. Type the ten characters of the code and press Return. Lower case is fine, and the dash goes in by itself. Delete backs up.
+4. The page says "Checking the code with a2cogs.com." for a few seconds, then "Unlocked."
+5. Press Return. The CoGS menu opens.
+
+The board is now registered with a2cogs.com, and the code will not unlock any other board. It does not ask again after a firmware update or after the uf2 file is installed again. Keep the order email. If MegaFlash's settings are ever erased, the same code unlocks the same board again.
+
+Esc on the Unlock page starts the IIc from its own disk drive for that one power-on.
+
+The page shows the Board ID near the bottom. Include it when you write to info@a2cogs.com about a code.
+
+## The first start
+
+The unlock saves your Wi-Fi network, so most boards never show the lines below. On an unlocked board with no Wi-Fi network saved, the IIc says so under "Apple //c".
+
+```
+       No Wi-Fi network is set up
+           Starting F3 in 8 s
+
+      Press a key for the CoGS menu
+```
+
+Tap any key and the CoGS menu opens. Press 1 for **Wi-Fi/Network**, press Return to scan, pick your network and type its password. Chapter 4 covers that page.
+
+If you do nothing, the count runs down and the first flash drive starts as it did before. If no flash drive can start the IIc, there is no count and the CoGS menu opens by itself. Esc on the menu then goes on to the IIc's own disk drive.
+
+These lines stop showing once a network is saved. They also do not show when a flash drive is the boot drive, which is the setting for a IIc that will not use Wi-Fi.
+
+## Drives
+
+| Name | What it is |
+|:-----|:-----------|
+| D1, D2 | The two streamed drives. Each holds a disk image that MegaFlash fetches over Wi-Fi as the IIc reads it. |
+| F3, F4 and up | MegaFlash's flash drives, in their usual order. |
+
+: Drive names on a IIc
+
+The names match the digit keys, and they are the same on every CoGS page and in MegaFlash's control panel (Drives Enable, Format).
+
+A streamed drive from the a2cogs.com catalog is read-only, as Chapter 5 describes. A disk installed on a flash drive is a copy the IIc can write to, so saved games and high scores stay.
+
+## Keys at power-on
+
+Tap, don't hold.
+
+- Do nothing and the IIc starts from the boot drive.
+- When "Apple //c" is on the screen, tap a digit to start from that drive. 1 and 2 are the streamed drives, 3 and up are the flash drives, and 0 is drive 10.
+- Tap M or C for the CoGS menu. MegaFlash's control panel opens from **Settings** in that menu.
+- A key held down from before the power switch also opens the CoGS menu, whatever key it is. At power-on the IIc's keyboard can say that a key is down but not which one, so a held 3 does not start drive 3.
+
+The CoGS menu also opens from MegaFlash's own boot menu. Hold Closed Apple and Control and press Reset, then press C for **Control Panel**. An older MegaFlash ROM such as 1.0.2 lists it as **7) Control Panel**, and C works there too. A IIc Plus has no Closed Apple key. The key in its place is labeled Option.
+
+## Starting from a streamed drive
+
+When the boot drive is D1 or D2, MegaFlash has to join Wi-Fi and open the disk image before the IIc can start from it. The screen shows this while it does.
+
+```
+         Starting D1 over Wi-Fi
+         Waiting for Wi-Fi  7 s
+
+    Press a key to start F3 instead
+         Press M for CoGS Menu
+```
+
+The number counts seconds. Joining usually takes 5 to 10 seconds from power-on. When Wi-Fi is up, the second line changes to `Wi-Fi connected. Opening D1`, and the IIc starts the moment the disk image is open.
+
+Tap any key but M to stop waiting. The IIc starts from the first flash drive two seconds later, and the key is not typed into the program that starts. Tap M and the CoGS menu opens.
+
+| The screen says | What happened |
+|:----------------|:--------------|
+| `Wi-Fi not connected. Starting F3` | Wi-Fi did not join in 45 seconds. The first flash drive starts. |
+| `D1 not reachable. Starting F3` | Wi-Fi is up and the disk image did not open. Its address is wrong or its server is down. |
+| `Press a key to skip D1` | No flash drive can start the IIc, so there is nothing to start in D1's place. |
+
+: Lines at power-on
+
+F3 in these lines is whichever flash drive comes first. None of this shows when a flash drive is the boot drive. The IIc then starts from flash at once.
+
+## The CoGS menu on a IIc
+
+Tap M or C at "Apple //c", or hold any key at power-on. The pages are the ones in Chapter 4. Browse Audio and Browse Pictures are not there. Under Network, Media and System there is a fourth group, headed **MegaFlash**, with two rows of its own. They read `M Settings` and `B Boot`, and the Boot row goes on to name the drive it starts, such as `B Boot F3` and the volume's name.
+
+| Key | Opens |
+|:----|:------|
+| 1 | Wi-Fi/Network |
+| 2 | Network Tools |
+| 3 | Browse Disks |
+| 6 | Disk Drives |
+| 7 | Image/Audio Source |
+| 8 | Card Status |
+| 9 | Clock & Time |
+| 0 | About / Update |
+| X | Factory Reset |
+| M | Settings (in the MegaFlash group) |
+| B | Boot, which starts the drive named on the row (in the MegaFlash group) |
+
+: Main menu keys on a IIc
+
+### Browse Disks
+
+The hub, the lists and the marks are in Chapters 4 and 5. Three keys act on a row.
+
+- Return puts the disk image on D1, makes D1 the boot drive and starts the IIc from it.
+- 1 or 2 puts it on that streamed drive without starting it.
+- I installs it on a flash drive.
+
+On Recent and Favorites the I key is named on the line above the footer.
+
+### Install to Flash
+
+I on a Browse row opens **Install to Flash**, with the title and its size at the top and a list of the flash drives under `Copy it to which flash drive?`
+
+1. Move to a flash drive and press Return.
+2. If the drive is not blank, the page names what is on it and asks before replacing it. Y replaces everything on that drive. N goes back.
+3. The page counts blocks while MegaFlash copies the disk image. Esc stops the copy.
+4. `Installed to F3.` means the copy is whole. Return starts the IIc from it now.
+
+To start from that drive every time, select it on **Disk Drives** and press Return.
+
+| The page says | What to do |
+|:--------------|:-----------|
+| `F3 is not complete. Install again.` | The copy was stopped or the download failed. Install the disk again. |
+| `The image is too big for F3.` | Pick a smaller disk image. |
+| `F3 is switched off. O on Disk Drives switches it on.` | Switch the drive on, then install. |
+| `It has no boot block. Start it from a disk that boots.` | The disk is a data disk. It is installed, and it will not start the IIc by itself. |
+
+: Install to Flash messages
+
+### Disk Drives
+
+D1 and D2 are at the top and work as Chapter 4 describes. E edits the address, R opens the recent list, and X or 0 clears the drive. The flash drives are listed under them. Down from D2 moves into the flash rows.
+
+A `*` marks the boot drive. With a flash drive selected, the page shows its volume name and size and how ProDOS sees it.
+
+| Key | On a flash drive |
+|:----|:-----------------|
+| Return | Makes it the boot drive. |
+| O | Switches the drive on or off. It is the same switch as Drives Enable in MegaFlash's control panel. ProDOS does not see a drive that is off. |
+| Esc | Back to the menu. |
+
+: Disk Drives keys on a flash row
+
+Return on D1 makes D1 the boot drive again. If D1 is the boot drive and has nothing on it, the first flash drive starts.
+
+B turns the power-on **CoGS Boot Menu** on or off, as in Chapter 4. On a IIc it lists D1, D2 and the flash drives, counts down to the boot drive, and shows whether Wi-Fi is connected. A digit, or Up and Down with Return, starts that drive. M opens the CoGS menu.
+
+### Settings
+
+M on the main menu. Up and Down select a row, Return changes it, and Esc goes back.
+
+**Boot from the CoGS mounted disk.** On, the IIc starts from the drive with the `*` on Disk Drives. Off, it starts from its own drives, like a IIc without the board. Closed Apple-Control-Reset then opens MegaFlash's boot menu, where **MegaFlash (Drv 1)** starts the CoGS disk and **Control Panel** opens the CoGS pages. On a IIc Plus that is Option-Control-Reset.
+
+**Uthernet II emulation.** On or Off. A change takes effect the next time the IIc is switched on.
+
+**MegaFlash control panel.** Return opens it. Applesoft FPU, Format, Erase All Settings and MegaFlash's own Boot and Drives Enable switches are there. Esc in the control panel comes back to Settings.
+
+## Uthernet II emulation
+
+MegaFlash can answer as an Uthernet II card in slot 4, so programs written for that card reach the network through MegaFlash's Wi-Fi. This is a MegaFlash feature. A CoGS card in a slot does not do it (Chapter 14).
+
+It is off after the initial CoGS firmware flash, even on a board that had it on with the stock firmware.
+
+1. Open **Settings** in the CoGS menu.
+2. Move to **Uthernet II emulation** and press Return so it reads On.
+3. Switch the IIc off and on.
+
+An ip65 program then finds the card in slot 4. A program that reads its slot from an `ETHERNET.SLOT` file needs that file to say 4. Without the file, ip65 programs look in slot 3 and report no device. It has run on a real IIc with WGET65, which looked up a name, connected, and saved a page to disk while a streamed drive was open.
+
+Uthernet II emulation takes about 56K of MegaFlash's memory while it is on. Switch it off when it is not needed, so CoGS Web has more room.
+
+## CoGS Web
+
+The IIc runs **CoGS Web 8-bit**, the 8-bit CoGS Web program. It is in the catalog under that name. Chapter 11 has its keys and its screens under *CoGS Web 8-bit*.
+
+CoGS Web runs from a streamed drive, D1 or D2. More of MegaFlash's memory is free when it runs from a flash drive (F3, F4 and up), so more pictures load as you browse.
+
+To run it from a flash drive, install it there and start the IIc from the copy.
+
+1. In Browse Disks, press I on **CoGS Web 8-bit** and install it on a flash drive.
+2. On Disk Drives, clear D1 and D2 with X.
+3. Start the IIc from the flash copy.
+
+A streamed drive keeps a secure connection open for as long as its disk image is mounted, and that takes memory a page could use. With the program running from D1, a long page with many pictures can come back as a page that says there is no room. Uthernet II emulation takes memory as well, so leave it off while you browse.
+
+## Updating
+
+1. Open the CoGS menu and press 0 for **About / Update**.
+2. Press U. MegaFlash fetches the list of versions over Wi-Fi.
+3. Pick a version and press Return to read its notes, then Return again to install.
+4. MegaFlash downloads the file and checks it. Nothing is changed until the check passes. Esc during the download stops it.
+5. The page says to wait 30 seconds. MegaFlash restarts by itself and rewrites its firmware in that time. Leave the power on.
+6. After 30 seconds, switch the IIc off and on.
+
+Wi-Fi settings, MegaFlash settings and every drive are kept, and the board stays unlocked. If the download fails or the check does not pass, the page says so and the firmware that was running stays.
+
+About / Update shows the version. A firmware file for the CoGS card does not run on MegaFlash, and the list on this page holds MegaFlash versions only.
+
+If the menu will not open at all, install the uf2 file over USB again, as in *Installing the firmware*.
+
+## If something goes wrong
+
+**No `RP2350` drive appears on the computer.** Hold the BOOTSEL button down before the cable goes in and keep it down for a few seconds after. If there is still no drive, use another Micro-USB cable. A cable that only charges carries no data.
+
+**"Invalid code."** a2cogs.com does not know that code. The code has no I, L, O or U, and a 0 in it is a zero. Check it against the order email and press Return to type it again.
+
+**"Code already used."** That code unlocked another MegaFlash. If the code is yours, write to info@a2cogs.com with the Board ID.
+
+**"Wi-Fi did not join."** The code is checked with a2cogs.com, so the board has to be on Wi-Fi. Check the network name and the password. The network has to be 2.4 GHz with WPA2.
+
+**"a2cogs.com did not answer."** Wi-Fi is joined, and the code was not checked and is not used up. Wait a minute and press Return.
+
+**"Too many tries."** After ten wrong codes in an hour, a2cogs.com stops checking codes from that board for an hour. Check the code against the order email and try again later.
+
+**A network program fails in an odd way.** Switch the IIc off and press the MegaFlash board down into its socket. A board that is a little loose can start the IIc from its drives and still make a network program fail to connect.
+
+**An ip65 program says no device.** Uthernet II emulation is off, or the program is looking in slot 3. See *Uthernet II emulation*.
+
+**`D1 not reachable` at power-on.** The address on D1 is wrong or its server is down. The IIc starts from the first flash drive. Open Browse Disks and pick the disk again.
+
+**`Wi-Fi not connected` at power-on.** Open the CoGS menu and look at **Wi-Fi/Network**. Chapter 14 has the checks for a network that will not join.
+
+**CoGS Web leaves pictures out, or says a page has no room.** Run the program from a flash drive with D1 and D2 empty and Uthernet II emulation off. See *CoGS Web*.
+
+**MegaFlash's Wi-Fi test says there is no Wi-Fi.** That test is not used with this firmware. **Card Status** in the CoGS menu shows the network.
 
 # Appendix A. Credits and Licenses
 ## The CoGS project
