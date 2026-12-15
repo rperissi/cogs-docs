@@ -2,7 +2,7 @@
 
 *Architecture, registers, protocol, firmware, and hardware of the CoGS card.*
 
-Describes firmware 1.51 (11/29/2026). Manual revision 47, built 2026-12-14.
+Describes firmware 1.52 (12/15/2026). Manual revision 48, built 2026-12-15.
 
 This is the complete book as one Markdown file, the same text as the HTML and PDF editions at https://a2cogs.com/docs/ (`techref.html`, and the PDF linked there). It exists for people who want to feed the book to an AI assistant or keep it beside their own code; `https://a2cogs.com/llms.txt` indexes this and the other CoGS documents. Bug reports, technical questions and corrections to info@a2cogs.com.
 
@@ -10,7 +10,7 @@ This is the complete book as one Markdown file, the same text as the HTML and PD
 # About This Book
 This book is the technical reference for the CoGS card. It describes the card at the level a programmer or hardware engineer needs: the bus interface and register map, the frame protocol and every command and event, the firmware's disk streaming engine, the services the card injects into a running Apple IIGS, the timing rules host code must follow, the hardware, and the emulator used to develop against the card without one in a slot.
 
-It describes firmware 1.51 (11/29/2026). Where a feature requires a minimum firmware version, the text says so. Behavior not described here is not part of the interface and may change.
+It describes firmware 1.52 (12/15/2026). Where a feature requires a minimum firmware version, the text says so. Behavior not described here is not part of the interface and may change.
 
 The *CoGS Owner's Manual* covers installing and using the card and is the right book for everyone else.
 
@@ -56,6 +56,7 @@ Code examples are 65816 assembly in Merlin and ca65 syntax, ORCA/C, or cc65 C, a
 | 45 | 1.51 | No change to this book. Its revision number keeps step with the Owner's Manual. |
 | 46 | 1.51 | No change to this book. Its revision number keeps step with the Owner's Manual. |
 | 47 | 1.51 | No change to this book. Its revision number keeps step with the Owner's Manual. |
+| 48 | 1.52 | Printing and screenshots have their own chapter (Chapter 13): the printer page a ProDOS 8 boot gets, PRN_STAT `$38`, PRN_SCR `$37` and the short frame PRN_CH `$76`, the GS/OS port driver, the ImageWriter II codes the card draws, how a page reaches the printer, and the screenshot store and its web page. CONFIG has a ninth request byte and four new request key codes (Chapter 4). The warm cache is 664 lines (Chapters 1 and 6). The heartbeat reads at most 1,024 bytes a tick (Chapter 8). |
 
 : Book revisions
 
@@ -85,7 +86,7 @@ Audio and pictures ride the same rings from **CoGS Config**. Tool 226 and Tool 2
 
 The module has 520 KB SRAM and 4 MB flash.
 
-Flash holds the firmware image, wear-leveled settings (Wi-Fi, mounts, sources, clock prefs), and the disk warm cache. The cache is 765 lines of 7 blocks in 4 KB sectors, about 2.6 MiB. The key includes the origin validator (ETag or Last-Modified when the server sends one, otherwise URL plus size). A same-size replace of a file with no validator can serve stale lines until the cache is wiped.
+Flash holds the firmware image, wear-leveled settings (Wi-Fi, mounts, sources, clock prefs), four screenshots (Chapter 13), and the disk warm cache. The cache is 664 lines of 7 blocks in 4 KB sectors, about 2.3 MiB. The key includes the origin validator (ETag or Last-Modified when the server sends one, otherwise URL plus size). A same-size replace of a file with no validator can serve stale lines until the cache is wiped.
 
 SRAM holds the two bus rings (4 KB host-to-card, 16 KB card-to-host), the four `$C800` views (driver body, CDA installer, config terminal, block window), TLS and HTTP buffers, and the rest of core 0's heap.
 
@@ -263,7 +264,7 @@ The reply space overlaps the event space for commands `$10` to `$1F`. CONNECT `$
 
 | Direction | Limit | Notes |
 |:------------------------|:-------------|:------------------------------------------------------------|
-| Host to card | 2048 bytes | The parser rejects a longer header (see Errors below). |
+| Host to card | 2048 bytes | The parser rejects a longer header (see Errors below). One opcode, PRN_CH `$76`, has no length bytes: the opcode and one byte (Chapter 13, fw 1.52). |
 | Card to host, DATA event | 1024 bytes | So a 64 KB host can use a small fixed buffer. |
 | Card to host, other | No parser cap | The largest reply is STREAM_READ at 6 + 4096 bytes. The card-to-host FIFO is 16 KB. |
 
@@ -389,6 +390,8 @@ This chapter lists every command the card accepts, grouped by function. Each ent
 | `$32` | JSON_GET | `$B2` | Immediate | Card services |
 | `$33` | NONCE_SCAN | `$B3` | Deferred | Card services |
 | `$34` | NONCE_CANCEL | `$B3` | Immediate | Card services |
+| `$37` | PRN_SCR | `$B7` | Deferred | Printing (Chapter 13) |
+| `$38` | PRN_STAT | `$B8` | Immediate | Printing (Chapter 13) |
 | `$40` | LINK_OPEN | `$C0` | Immediate | Link layer |
 | `$41` | LINK_FRAME | none | Immediate | Link layer |
 | `$42` | LINK_CLOSE | `$C2` | Immediate | Link layer |
@@ -426,6 +429,7 @@ This chapter lists every command the card accepts, grouped by function. Each ent
 | `$72` | STREAM_CLOSE | `$F2` | Immediate | Byte streams |
 | `$73` | STREAM_STAT | `$F3` | Immediate | Byte streams |
 | `$74` | STREAM_SEEK | `$F4` | Deferred | Byte streams |
+| `$76` | PRN_CH | none | Short frame | Printing (Chapter 13) |
 
 : Command summary
 
@@ -1005,6 +1009,9 @@ The card renders its own menus. The host is a 24 by 40 text screen and a keyboar
 | 3 | 1 | slot, optional: the card's slot, 1 to 7, for drive labels |
 | 4 | 1 | clock, optional: 0 no writable clock, 1 IIGS clock chip |
 | 5 | 1 | source, optional: 0 slot ROM, 1 the card-resident desk accessory |
+| 6 | 1 | machine, optional: the Apple II model the host identified, 0 unknown |
+| 7 | 1 | memory, optional: host memory in 256 KB units, 0 unknown |
+| 8 | 1 | screen, optional: what the desk accessory can send and what was showing (Chapter 13, fw 1.52) |
 
 : CONFIG request
 
@@ -1022,6 +1029,7 @@ The card renders its own menus. The host is a 24 by 40 text screen and a keyboar
 | `$0A` | PLAYMEM | PLAYERR whose cause was an allocation failure. |
 | `$0B` | PLAYMENU | Esc on the Now Playing reentry page: keep playing, paint the main menu (fw 1.32). |
 | `$0C` | RETRY | The host's last reply arrived short and it is asking for the same screen again. Treated as TICK; the card counts it (`cfgshort=` in the heartbeat, `Bus:` on the Support Snapshot) (fw 1.33). |
+| `$0D` to `$10` | SHOTOK, SHOTERR, SHOTSTOP, SHOTNO | How sending the screen went (Chapter 13, fw 1.52). |
 
 : CONFIG request key codes
 
@@ -1035,7 +1043,7 @@ Reply: flags, then 960 bytes of Apple II text screen codes (24 rows of 40, prima
 | 3 | SETCLK | Fetch LOCALTIME, write the system clock, report with CLKOK or CLKERR. |
 | 4 | HALT | A firmware update is committed and the card is about to restart. Stop all card I/O and stop executing card-served code. |
 | 5 | PLAY | The card opened a byte stream on the picked audio track; this screen is the player page. Run a local player and report with a PLAY code. Raised only for source 1. |
-| 6 | STEREO | With PLAY: the stream is planar stereo. |
+| 6 | STEREO | With PLAY: the stream is planar stereo. Without PLAY: send the screen with PRN_SCR (Chapter 13, fw 1.52). |
 | 7 | LIVESRC | With PLAY: the source is live (radio), not seekable. |
 
 : CONFIG reply flags
@@ -1211,7 +1219,7 @@ A VOL_READ that misses every cache costs one HTTP range request. Three mechanism
 
 **Read-ahead window.** A miss fetches 32 blocks (16 KB) starting at the requested block in one ranged GET, and the following sequential reads are served from that window. The window is allocated at the first fetch and freed on close. Windows come from a pool of five fixed buffers shared with the audio stream (two while a stream plays), the boot manifest prefetch (one) and the link layer's poll-mode inbound queue (one while a LINK_OPEN is active). When a mount needs a window and the pool is full, the least recently used idle window is flushed to the flash cache and released, and that mount refetches on its next miss. A window with a fetch on the wire is never taken; if every window is on the wire the read answers BUSY and the ROM retries. Before firmware 1.41 the eviction ran only against a fixed count of two windows, so a mount made while a stream played with a link open found no buffer and GS/OS reported it could not read the disk. To a host that does not redirect, the connection is kept alive and parked between windows, so one TLS handshake serves a whole boot. A redirecting host (a CDN front) is reconnected per window because the target can change.
 
-**Flash warm cache.** Every block fetched is also written into a persistent cache in the card's flash: 765 lines of 7 blocks (3584 bytes) in 4 KB sectors, about 2.6 MiB. A line is keyed by a hash of the URL and a content tag (the origin's ETag or Last-Modified header when it sends one, otherwise the file size). A changed image fails the tag and is refetched; a same-size replacement with no validator can serve stale lines until the cache is wiped from the card menu. The cache is read-only with respect to the network: volume writes never land in it, so flash erase count grows only with new blocks seen. Every sector is self-describing and the directory is rebuilt by scanning at power-on. A cold boot from an image whose working set is cached completes with no network reads.
+**Flash warm cache.** Every block fetched is also written into a persistent cache in the card's flash: 664 lines of 7 blocks (3584 bytes) in 4 KB sectors, about 2.3 MiB. A line is keyed by a hash of the URL and a content tag (the origin's ETag or Last-Modified header when it sends one, otherwise the file size). A changed image fails the tag and is refetched; a same-size replacement with no validator can serve stale lines until the cache is wiped from the card menu. The cache is read-only with respect to the network: volume writes never land in it, so flash erase count grows only with new blocks seen. Every sector is self-describing and the directory is rebuilt by scanning at power-on. A cold boot from an image whose working set is cached completes with no network reads.
 
 **Boot manifest.** The card records which cache lines a boot touches, as a short list of line ranges per image, and on the next cold boot of the same image streams those ranges into the flash cache ahead of the host's requests. A wrong or stale manifest costs bandwidth, never correctness. The card stores six manifests. From firmware 1.51 each carries credits, one for every finished boot of its image up to 8, and a new image takes the place of the manifest with the fewest, so disks booted once replace each other and not the image that is booted every day. The lines of an image that has a manifest also stay in the second level of the cache while a volume without one is mounted.
 
@@ -1500,7 +1508,7 @@ Two things can go wrong when an interrupt is taken between FIFO accesses.
 
 **Waiting for a key.** A face that blocks on the keyboard must wait with interrupts enabled, and mask only around each frame round trip. Reading `$C000` in a loop with interrupts off works on a stock System but not on one that routes the keyboard through the ADB interrupt handler (Apple's EasyAccess init does): the latch never fills, and once the ADB micro's queue backs up the reset chord stops working too, so the machine is dead until a power cycle. The card desk accessory waited masked until firmware 1.39 unless a background stream was playing, which is why the fault showed only on a System image that shipped EasyAccess.
 
-The Ensoniq DOC interrupt service on the IIGS runs about 5 ms of every 16.7 ms frame while a tool set 226 stream is playing. A heartbeat task that also drains the FIFO must fit its whole entry, worst case, inside half a frame with that service present; an interrupt chain that overruns the frame does not degrade gracefully but locks the machine in interrupt context. The card's own heartbeat reads at most 448 bytes per tick.
+The Ensoniq DOC interrupt service on the IIGS runs about 5 ms of every 16.7 ms frame while a tool set 226 stream is playing. A heartbeat task that also drains the FIFO must fit its whole entry, worst case, inside half a frame with that service present; an interrupt chain that overruns the frame does not degrade gracefully but locks the machine in interrupt context. The card's own heartbeat reads at most 1,024 bytes per tick through the wide drain (Chapter 2), which takes about 2.6 ms.
 
 ## Slot RESET
 
@@ -2220,6 +2228,7 @@ The model is faithful to the protocol and the software, not to the bus.
 - **Network is the host's.** Latency, bandwidth, and DNS are those of the Mac. A `COGS_VOL_LATENCY_MS` setting adds a fixed delay per block fetch for testing.
 - **TLS is unverified.** The backend does not check certificate chains; CERT_VERIFY is never returned. The card's mbedTLS path with the bundled roots is the verified one.
 - **No radio.** RSSI is a constant, WIFI_SCAN returns a fixed list, and joins cannot fail unless `COGS_EMU_JOIN_FAIL` is set.
+- **Printing is a build option.** The model builds the card's printing and screenshot code when `build_ample_mame.sh` is run with `COGS_EMU_PRINT=1`, and it then prints to whatever `COGS_PRINT_TO` names. A build without it answers UNSUPPORTED to the printing commands, and the Ample build is made without it.
 - **No mining.** NONCE_SCAN returns UNSUPPORTED; the card's SHA-256 peripheral has no host equivalent worth modeling.
 - **Speed.** MAME runs the 65816 at 2.8 MHz by default. `COGS_CPU_SCALE` raises it (2.5 approximates an accelerator), which changes which audio paths the desk accessory selects.
 
@@ -2315,6 +2324,203 @@ end)
 ## Building
 
 `emu/mame/integrate.sh` fetches upstream MAME, copies the device sources and the shared firmware files in, applies the two small patches that register the device (`cards.cpp` for the slot device list and `scripts/src/bus.lua` for the build), and builds an Apple II-only binary suitable for continuous integration. `build_ample_mame.sh` does the same against Ample's fork with its menus and virtual network support, producing the binary `ample_push.sh` installs. `test/devtest.c` compiles the device logic with the host backend into a standalone program that exercises the protocol, including loopback sockets and HTTP, without MAME.
+
+# Printing and Screenshots
+
+Firmware 1.52 prints to a network printer and keeps screenshots in flash. This chapter covers what a host program sees: the slot page a ProDOS 8 boot gets, the three commands, what the card understands of the ImageWriter II's codes, how a page reaches the printer, and the screenshot store with its web page.
+
+## Two ways in
+
+| Host | Path |
+|:----------|:------------------------------------------------------------------|
+| ProDOS 8 program | The slot answers as a Super Serial Card. The program calls `$Cn00` or the Pascal 1.1 entries with each character. The page's code sends the character to the card as PRN_CH |
+| GS/OS program | Apple's ImageWriter driver writes to a port driver, `CoGS.Card`, in `System:Drivers`. The port driver sends each byte as PRN_CH |
+| The card's desk accessory | Sends the screen itself as PRN_SCR. The card draws it |
+
+: Printing paths
+
+Either way the bytes are ImageWriter II data. The card draws them on a page and sends the page to the printer. Picking the printer is done on the card's Printing page and has no host command.
+
+## The printer page
+
+The card serves its slot page (`$Cn00` to `$CnFF`) from RAM. With Printing ON and a printer picked, a boot in which the card sees ProDOS 8 load from one of its own volumes gets 38 bytes laid over that page: `$Cn00` to `$Cn1D` and `$CnCB` to `$CnD2`. Everything else in the page is still the disk driver's, so the volumes keep working through the entry at `$CnFF`. A boot that loads GS/OS keeps the disk page, and so does every boot with Printing OFF. A reset puts the disk page back.
+
+| Address | Contents |
+|:----------|:------------------------------------------------------------------|
+| `$Cn00` | Entry. The character in A goes to the card. A, X and Y return unchanged. Interrupts are held off from before the first write to after the second |
+| `$Cn05` | `$38` |
+| `$Cn07` | `$18` |
+| `$Cn0B` | `$01` |
+| `$Cn0C` | `$31` |
+| `$Cn0D` to `$Cn10` | Pascal 1.1 offsets: init, read, write, status |
+| `$CnCB` | Pascal write. A holds the byte. X is 0 on return |
+| `$CnCE` | Pascal status. Always ready |
+| `$CnCF` | Pascal init and read. No error |
+| `$CnD2` | `$18`. Data, not code |
+
+: The printer page
+
+`$Cn05`, `$Cn07`, `$Cn0B` and `$Cn0C` are the Super Serial Card's identification bytes. AppleWorks 3.0 prints to a slot only when it finds all four.
+
+The bus loop stores a byte back at `$Cn07` after every read of the slot page. That store is how the page shows `$3C` there from a reset, for the Apple ][+ Autostart ROM, and `$00` afterward, for SmartPort. From 1.52 the byte it stores is the one at offset `$D2` of the same page. The disk page holds `$00` there and the printer page holds `$18`, which is how `$Cn07` can read `$18` while the printer page is up.
+
+The entry does not echo to the screen. After `PR#n` at a BASIC prompt, what is typed prints and does not show. Control-I commands meant for a Super Serial Card, `80N` among them, are taken out of the stream.
+
+## Commands
+
+### PRN_STAT (`$38`, reply `$B8`)
+
+Request: no payload. Reply: err, flags, then the printer's name, 0 to 31 characters with no terminator. Immediate.
+
+| Bit | Meaning |
+|:-------|:---------------------------------------------------------------------|
+| 0 | A printer is picked |
+| 1 | Printing is ON for a ProDOS 8 boot |
+| 2 | A job, a screen or a test page is under way |
+
+: PRN_STAT flags
+
+Firmware older than 1.52 answers with ERROR (`$93`), sock `$FF`, code 11 UNSUPPORTED. A host program asks PRN_STAT and receives `$B8` before it sends its first PRN_CH, for the reason in the next section.
+
+### PRN_CH (`$76`, no reply)
+
+One byte for the printer. This is the protocol's one short frame: the host writes the opcode and then the byte, two writes, with no length bytes. Firmware older than 1.52 parses `$76` as an ordinary opcode and reads the next two bytes as a length, which swallows whatever the host sends next. That is why a host asks PRN_STAT first.
+
+There is no reply. The card deals with the byte before it takes another, and while the printer is slow to take a page the card stops reading its queue, so STATUS bit 6 (TX_READY) holds the host off. A host that sends PRN_CH waits on TX_READY before each of the two writes, as for any frame.
+
+### PRN_SCR (`$37`, reply `$B7`)
+
+Sends a screen for the card to print or to keep as a screenshot. Request: a sub-command byte, then its data. Reply: err, the sub-command. A step is answered when its bytes have gone on to the printer or to flash.
+
+| Sub | Name | Data |
+|:------|:--------|:------------------------------------------------------------------|
+| 0 | Begin | kind: 0 super hi-res, 1 an Apple II screen followed by its soft switch bytes |
+| 1 | Palettes | Super hi-res only: the 512 bytes at `$E19E00` |
+| 2 | Rows | From the top. Super hi-res: for each row its control byte and its 160 bytes, up to 12 rows a frame. Apple II: whole text rows of 720 bytes each, the row's 80 text bytes and then the eight hi-res lines beside it |
+| 3 | End | None. err is 0 when the printer took the page, or when the screenshot is in flash |
+| 4 | Cancel | None |
+
+: PRN_SCR sub-commands
+
+The card's desk accessory is the one user of this command. Whether the screen goes to the printer or to flash is chosen on the card's Screenshot page before the page asks for the screen. A screen that stops arriving is dropped after 30 seconds.
+
+### CONFIG additions
+
+The desk accessory's CONFIG request carries a ninth byte (offset 8) that says what it can send and what was on the screen when the menu was opened. A request with eight bytes or fewer reads as 0, and the Screenshot row stays off the menu.
+
+| Bit | Meaning |
+|:-------|:---------------------------------------------------------------------|
+| 0 | The desk accessory can send the screen |
+| 1 | Super hi-res was showing |
+| 2 | Its top row was 640 across |
+| 3 | An Apple II screen was showing |
+| 4 | Graphics (clear: all text) |
+| 5 | Hi-res (clear: lo-res) |
+| 6 | 80 columns, or the double graphics modes |
+| 7 | Four rows of text under the graphics |
+
+: CONFIG request byte 8
+
+When S or P is pressed on the Screenshot page, the card's CONFIG reply has flag bit 6 set with bit 5 (PLAY) clear. The desk accessory then sends the screen with PRN_SCR and reports with one of four request key codes.
+
+| Code | Name | Meaning |
+|:--------|:----------|:-------------------------------------------------------------------|
+| `$0D` | SHOTOK | Every step was answered with no error |
+| `$0E` | SHOTERR | A step was refused or not answered |
+| `$0F` | SHOTSTOP | Esc. The card was told to drop the screen |
+| `$10` | SHOTNO | The screen was not one the desk accessory can send |
+
+: Screenshot request key codes
+
+## The GS/OS port driver
+
+`CoGS.Card` is a GS/OS port driver (file type `$BB`, auxiliary type `$0002`, 1,551 bytes). The Print Manager lists it in the DC Printer control panel beside the Printer and Modem ports. With ImageWriter chosen as the printer and CoGS.Card as the port, Apple's ImageWriter driver draws the page and writes ImageWriter II codes to the port.
+
+- The driver finds the card by its presence probe (Chapter 2) in a slot set to Your Card.
+- It asks PRN_STAT before a job and before its first byte. No answer in about four seconds counts as yes, so a slow card does not block a print.
+- With no printer picked, no card found, or firmware that answers UNSUPPORTED, it puts up an alert and fails the call. The program sees the Print Manager's port error.
+- It identifies itself to the ImageWriter driver as an ImageWriter II with a color ribbon.
+
+The printer's choice is on the card, so every boot disk with these files prints to the same printer.
+
+## ImageWriter II codes
+
+| Group | Codes |
+|:----------|:------------------------------------------------------------------|
+| Pitch | `ESC n`, `ESC N`, `ESC E`, `ESC e`, `ESC q`, `ESC Q`, `ESC p`, `ESC P` |
+| Face | Draft and correspondence (`ESC a n`, `ESC m`, `ESC M`), the faces from the ImageWriter II's ROM |
+| MouseText | `ESC &` maps the 32 characters onto `$40` to `$5F`, `ESC $` ends it. With the eighth bit kept (`ESC Z ctrl-@ space`), `$C0` to `$DF` print them |
+| Style | Bold `ESC !` and `ESC "`, underline `ESC X` and `ESC Y`, double width Control-N and Control-O |
+| Layout | Line feed pitch `ESC A`, `ESC B`, `ESC T nn`, forward and reverse feed `ESC f` and `ESC r`, left margin `ESC L`, tab stops, form feed, repeat `ESC R`, reset `ESC c` |
+| Color | `ESC K n`, the seven ribbon colors |
+| Graphics | `ESC G`, `ESC S`, `ESC g`, `ESC V`, at every pitch |
+
+: ImageWriter II codes the card draws
+
+Superscript, subscript, half height, custom characters and the print direction codes are read and change nothing. A code the card does not know is counted and skipped.
+
+The page is 2550 by 3300 dots, 300 an inch, US Letter. Only the strip under the print head is held in memory, and each strip is sent as soon as the head has moved past it.
+
+Three settings on the Printing page change how the dots are drawn. They do not change what a program sends.
+
+| Setting | Effect |
+|:----------|:------------------------------------------------------------------|
+| Dots RIBBON | A dot is 1/72 inch across, as the print head makes it |
+| Dots DOT PATTERN | A dot is as wide as the columns are apart and as tall as the rows are apart. A dot standing alone is widened, which keeps a halftone's weight |
+| Dots BLENDED | DOT PATTERN, and a cell of four columns by two wires that is not two solid halves is drawn as one color, the average of its dots |
+| Colors RIBBON | The seven mixes are pure cyan, magenta, yellow and their sums |
+| Colors SCREEN | The blue mix is drawn as (0, 178, 255). For bytes from a ProDOS 8 boot and for the test page, red, orange and purple are (230, 0, 40), (255, 128, 0) and (128, 0, 192) |
+
+: Drawing settings
+
+## From page to printer
+
+The card speaks IPP to the printer and sends each sheet as one Print-Job in Apple Raster (`image/urf`).
+
+- **Finding.** Find/Connect browses `_ipps._tcp` by multicast DNS and lists what answers. Set manually takes an address and uses port 631.
+- **Asking.** A picked printer is sent Get-Printer-Attributes. From `urf-supported`, `document-format-supported`, `media-ready` and `media-default` the card takes the dots an inch, color or gray, and US Letter or A4, and saves them. A page for a printer that takes something other than 300 dpi color Letter is refitted as it is sent.
+- **Holding.** Up to 4 KB of a job is held until a form feed, a full sheet or 60 seconds with no byte, and is then drawn and sent in one connection. A page with more than that is drawn and sent as it arrives.
+- **Before a page.** The card sends Validate-Job and then asks for `printer-state`, and waits while the printer says it is busy or processing: up to 90 seconds for a program's page, 15 for a screen.
+- **After a page.** For a test page or a screen the card polls Get-Job-Attributes every two seconds (five when encrypted) for up to five minutes, and the menu page shows the job's state.
+- **Encryption.** The connection is plain unless the printer answers 426 Upgrade Required, refuses the plain connection, or Encrypt is ON. An encrypted connection is TLS 1.2, tried on the saved port and then on 443. The printer's certificate is not checked. A printer that offers only RSA key exchange cannot be reached encrypted.
+
+While a page is going out, the card does not poll Image Manager shares.
+
+## Screenshots
+
+Four screenshots are kept in flash, each in nine 4 KB sectors, 147,456 bytes in all. A fifth replaces the oldest. Each has a sequence number that is never reused.
+
+| Kind | Sector 0 | Following sectors |
+|:----------|:------------------------------|:------------------------------------|
+| Super hi-res | Header, the 200 control bytes at +256, the 16 palettes at +512 | The 32,000 screen bytes, top row first |
+| Apple II | Header, the soft switch bytes at +16 | The 24 text rows from the top, 720 bytes each |
+
+: A screenshot in flash
+
+The header sector is written last, so a screen that did not all arrive is never listed. An Apple II screen is stored as it was read and drawn when it is asked for.
+
+The store sits directly after the firmware's flash budget, at offset `$140000`, and the disk warm cache starts after it. The cache is 664 lines where firmware through 1.51 has 700.
+
+### The web page
+
+The card listens on TCP port 80 and answers plain HTTP.
+
+| Request | Answer |
+|:----------|:------------------------------------------------------------------|
+| `GET /` | A page that lists the screenshots |
+| `GET /s/<n>.png` | Screenshot number n as a PNG: 8 bits a pixel with a palette, not compressed |
+| `POST /del/<n>` | Deletes screenshot n and returns to the list |
+
+: Screenshot web requests
+
+When a password is set on the Screenshot page, every request needs HTTP Basic authorization with that password and any user name. The password is 1 to 15 printable characters with no space and no colon. It is sent in the clear, as Basic authorization over HTTP is.
+
+## Limits
+
+- One job at a time. A screen is refused with BUSY while a program's page is being sent.
+- A program's pages are not followed after they are sent. Only a test page and a screen report what became of them.
+- The Screenshot page needs the desk accessory, so it is not available on an 8-bit host or after a direct ProDOS 8 boot.
+- The printer page has run on an Apple IIGS and on a 128K Apple //e (AppleWorks 3.0, one page, card in slot 7). Other //e programs have run in the emulator only.
 
 # Appendix A. Error Codes
 ## Card error codes

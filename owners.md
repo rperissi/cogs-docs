@@ -2,13 +2,13 @@
 
 *Installing and using the CoGS card in an Apple II.*
 
-Describes firmware 1.51 (11/29/2026). Manual revision 47, built 2026-12-14.
+Describes firmware 1.52 (12/15/2026). Manual revision 48, built 2026-12-15.
 
 This is the complete book as one Markdown file, the same text as the HTML and PDF editions at https://a2cogs.com/docs/ (`owners.html`, and the PDF linked there). It exists for people who want to feed the book to an AI assistant or keep it beside their own code; `https://a2cogs.com/llms.txt` indexes this and the other CoGS documents. Bug reports, technical questions and corrections to info@a2cogs.com.
 
 ---
 # About This Manual
-This manual describes the CoGS card running firmware 1.51 (11/29/2026). It covers installing the card in an Apple II, joining a network, booting and browsing disk images, playing audio, viewing pictures, using the card from GS/OS, browsing the web, chatting with other owners, keeping the firmware current, and solving problems.
+This manual describes the CoGS card running firmware 1.52 (12/15/2026). It covers installing the card in an Apple II, joining a network, booting and browsing disk images, playing audio, viewing pictures, using the card from GS/OS, browsing the web, chatting with other owners, printing, keeping the firmware current, and solving problems.
 
 It is written for anyone who owns a CoGS card. No programming knowledge is needed. Programmers who want the register map, the protocol, and the firmware internals should read the companion book, the *CoGS Technical Reference*.
 
@@ -54,6 +54,7 @@ Keys you press are written as they appear on the keyboard: Return, Esc, the arro
 | 45 | 1.51 | CoGS Community Messenger 1.10, a live chat for card owners with private chats and files between friends, has its own chapter (Chapter 12). It covers the IIGS desk accessory and the program for the ][+ and //e. Updating, Troubleshooting and Specifications are now Chapters 13 to 15. |
 | 46 | 1.51 | CoGS for MegaFlash, firmware that puts CoGS on an Apple IIc or IIc Plus with a MegaFlash board, has its own chapter (Chapter 16). It covers installing and unlocking the firmware, the two streamed drives, the keys at power-on, Install to Flash, Uthernet II emulation, CoGS Web 8-bit and updating. |
 | 47 | 1.51 | Make Pictures Disk in Image Manager 1.12 and ACIM 0.6 writes a folder's converted pictures to a ProDOS disk image as standard super hi-res files (Chapter 10). The scanned pictures can be downloaded from a2cogs.com/catalog, one picture or a week as a disk (Chapter 7). |
+| 48 | 1.52 | Printing to an AirPrint printer on your network and screenshots kept on the card have their own chapter (Chapter 17). It covers picking a printer, the settings, printing from a ProDOS 8 disk and from GS/OS, and the card's screenshot web page. The main menu has two new rows, R Printing and S Screenshot (Chapter 4). The CoGS boot disks and the util kit have the printing files (Chapter 9). |
 
 : Manual revisions
 
@@ -245,9 +246,9 @@ Everything the card does is reached from its own menu, built into the card and s
 
 ![The main menu at startup, from the card's ROM](https://a2cogs.com/docs/img/shots/rom/01-rom-main-menu.png){width=80%}
 
-The menu is in three groups. **Network** holds Wi-Fi/Network and Network Tools. **Media** holds Browse Disks, Disk Drives, and Image/Audio Source, and on a IIGS under GS/OS also Browse Audio and Browse Pictures. **System** holds Card Status, Clock & Time, About / Update, and Factory Reset. The column on the right shows the link, the card's address, and the slot.
+The menu is in three groups. **Network** holds Wi-Fi/Network, Network Tools and Printing. **Media** holds Browse Disks, Disk Drives, and Image/Audio Source, and on a IIGS under GS/OS also Browse Audio, Browse Pictures and Screenshot. **System** holds Card Status, Clock & Time, About / Update, and Factory Reset. The column on the right shows the link, the card's address, and the slot.
 
-The same menu comes up in two places, and they are not quite the same. The startup menu runs from the card's ROM on any Apple II, before anything has booted. On a IIGS the menu is also the **CoGS Config** desk accessory, opened with Ctrl-OpenApple-Esc once GS/OS has reached the Finder. The desk accessory carries two rows the startup menu does not, **4 Browse Audio** and **5 Browse Pictures**. Audio and pictures run only there, and only on a IIGS. The startup menu cannot play or view, and an 8-bit machine has no sound chip or Super Hi-Res to use, so the rows do not appear in either case. The other items keep the same numbers everywhere.
+The same menu comes up in two places, and they are not quite the same. The startup menu runs from the card's ROM on any Apple II, before anything has booted. On a IIGS the menu is also the **CoGS Config** desk accessory, opened with Ctrl-OpenApple-Esc once GS/OS has reached the Finder. The desk accessory carries two rows the startup menu does not, **4 Browse Audio** and **5 Browse Pictures**. Audio and pictures run only there, and only on a IIGS. **S Screenshot** saves and prints from the desk accessory too. A IIGS shows that row on the startup menu as well, where its page says how to get to it. The startup menu cannot play or view, and an 8-bit machine has no sound chip or Super Hi-Res to use, so the rows do not appear in either case. The other items keep the same numbers everywhere.
 
 ![The same menu as the CoGS Config desk accessory under GS/OS, with the Audio and Pictures rows](https://a2cogs.com/docs/img/shots/rom/27-cda-main-menu.png){width=80%}
 
@@ -269,6 +270,8 @@ An Apple ][ and a ][+ have no Up and Down arrow keys. On those machines the Left
 | 8 | Card Status |
 | 9 | Clock & Time |
 | 0 | About / Update |
+| R | Printing |
+| S | Screenshot (IIGS) |
 | X | Factory Reset |
 
 : Main menu keys
@@ -391,6 +394,10 @@ The fourth slot is the share that keeps a downloaded copy of the a2cogs.com disk
 > Through firmware 1.41, C on this page cleared the slots. From 1.42 C edits the fourth slot and X clears.
 
 Chapter 10 lists the file types Image Manager accepts and what it converts (MP3 to PCM, JPEG to SHR, disks as-is).
+
+## Printing and Screenshot
+
+**R** opens the Printing page, where you pick a network printer and set how pages are drawn. **S** opens the Screenshot page, which saves or prints the screen that was up when you opened CoGS Config. Chapter 17 covers both.
 
 ## Card Status
 
@@ -889,7 +896,7 @@ The link layer's **NAT** option puts the GS behind the card's own address instea
 
 ## The ready-to-boot disk
 
-`cogsall.2mg` from the Downloads page is a GS/OS volume with the CDev, the Status NDA, and the Marinetti link layer already in place. Boot it from the card (Browse, or a saved boot disk). The card still installs **CoGS Config** itself. You do not add a CDA file to that disk. `CoGS.Web`, the web browser (Chapter 11), is at the top level of the disk, and **CoGS Messenger** (Chapter 12) is in the Apple menu.
+`cogsall.2mg` from the Downloads page is a GS/OS volume with the CDev, the Status NDA, and the Marinetti link layer already in place. Boot it from the card (Browse, or a saved boot disk). The card still installs **CoGS Config** itself. You do not add a CDA file to that disk. `CoGS.Web`, the web browser (Chapter 11), is at the top level of the disk, and **CoGS Messenger** (Chapter 12) is in the Apple menu. The disk is set up to print through the card: `CoGS.Card` and Apple's ImageWriter driver are in `System:Drivers`, and ImageWriter on CoGS.Card is already chosen in **DC Printer** (Chapter 17).
 
 It is a lean System 6.0.4 (fewer inits, fonts and desk accessories than a full install, so it boots quickly through the slot), but its `System:Tools` folder is complete. That is deliberate. The volume streams read-only, so you cannot drop a missing tool onto it the way you would on your own disk. Boot cogsall, mount another volume from Browse or **Disk Drives**, and a program on that volume finds the tool it asks for.
 
@@ -1835,6 +1842,23 @@ This is expected for about ten seconds after the Finder appears, and the whole t
 
 If it never appears, the card is not being polled (wrong slot setting, or the machine never reached a desktop that talks to the slot). Boot a disk from the card so GS/OS sees the drives.
 
+## Printing problems
+
+Open **Printing** (R on the card's menu) and press T for a test page. If the test page prints, the card and the printer are fine and the program's printer setup is the place to look: an ImageWriter II in the card's slot for a ProDOS 8 program, ImageWriter on CoGS.Card in **DC Printer** for GS/OS.
+
+| Symptom | Check |
+|:--------|:------|
+| Find/Connect lists no printers | The printer is on, on the same network as the card, and takes AirPrint. Type its address with S if it still does not show. |
+| The test page never comes out | Read the line at the bottom of the Printing page. Chapter 17 lists each message. |
+| A ProDOS 8 program finds no printer | Printing is ON on the Printing page, and the computer has been started again since it was turned on. The disk was started from the card. |
+| `PR#n` prints, and nothing shows on the screen | That is how the card's printer works. Type `PR#0` to get the screen back. |
+| A few lines of text do not print right away | The card holds a page of text for a minute in case more is coming. A form feed sends it at once. |
+| A GS/OS program says no printer is picked | Pick one on the Printing page. GS/OS and the card's menu share the same printer. |
+| Print Shop GS says its disk is write protected | The catalog's disk cannot be written to. It is set up for the card in slot 7 (Chapter 17). |
+| Colors in a printed picture show fine lines | Set Dots to BLENDED on the Printing page. |
+
+: Printing checks
+
 ## Messages
 
 These are the lines you will see most often.
@@ -1883,6 +1907,20 @@ These are the lines you will see most often.
 | Sources | a2cogs.com catalog, any HTTP(S) server with range requests, Image Manager |
 
 : Disk specifications
+
+## Printing and screenshots
+
+| Item | Specification |
+|:----------|:------------------------------------|
+| Printers | Network printers that take AirPrint (IPP with Apple Raster), found by Bonjour or by address |
+| Printer seen by programs | ImageWriter II. On a Super Serial Card in the card's slot for ProDOS 8, through the `CoGS.Card` port driver and Apple's ImageWriter driver for GS/OS |
+| Page | 300 dots an inch, color, US Letter. Refitted for a printer that takes another resolution, black only or A4 |
+| Text | The ImageWriter II's draft and correspondence faces at its pitches, MouseText |
+| Connection | IPP on port 631. Encrypted (TLS 1.2) when the printer asks for it or Encrypt is on. The printer's certificate is not checked |
+| Screens printed and saved | Super hi-res 320 and 640. Text 40 and 80 columns, lo-res, double lo-res, hi-res, double hi-res |
+| Screenshots kept | Four, on the card. PNG download from the card's web page (HTTP, port 80), with an optional password |
+
+: Printing and screenshot specifications
 
 ## Audio and pictures (IIGS)
 
@@ -2187,6 +2225,151 @@ If the menu will not open at all, install the uf2 file over USB again, as in *In
 **CoGS Web leaves pictures out, or says a page has no room.** Run the program from a flash drive with D1 and D2 empty and Uthernet II emulation off. See *CoGS Web*.
 
 **MegaFlash's Wi-Fi test says there is no Wi-Fi.** That test is not used with this firmware. **Card Status** in the CoGS menu shows the network.
+
+# Printing and Screenshots
+
+The card prints to a printer on your network. Programs see an ImageWriter II, and the card turns what they send into a page the printer takes. No other computer takes part.
+
+It also saves the screen. From CoGS Config on a IIGS you print the screen that was up, or keep it on the card and download it from a web browser as a picture.
+
+## What you need
+
+- A CoGS card with firmware 1.52 or later, joined to a network. Chapter 13 covers updating.
+- A printer on the same network that takes AirPrint. Most network printers sold in the last ten years do. A printer that works only with a driver from its maker does not.
+- For printing from GS/OS, the printing files on your boot disk. The CoGS boot disks have them. *Printing from GS/OS* below lists them for a disk of your own.
+
+## Picking a printer
+
+Open the card's menu and press **R** for **Printing**. The page is the same in the startup menu and in the CoGS Config desk accessory.
+
+![The Printing page with a printer picked](https://a2cogs.com/docs/img/print/cda-printing.png){width=80%}
+
+Press **F** for **Find/Connect**. The card looks on the network for a few seconds and lists the printers that take AirPrint, each with its address. Press a printer's number. Picking one saves it and turns printing on.
+
+![Find/Connect lists the printers on the network](https://a2cogs.com/docs/img/print/cda-printing-find.png){width=80%}
+
+The card then asks the printer what it takes, and the top of the page shows the answer.
+
+| Row | What it shows |
+|:----|:--------------|
+| Printer | The name the printer gives itself |
+| Address | The printer's address on your network and the port the card prints to |
+| Pages | The page the card sends: dots an inch, color or black, US Letter or A4 |
+
+: The top of the Printing page
+
+If the printer is on and does not show in the list, press **S** for **Set manually** and type its address as the printer's own panel shows it. The card prints to port 631 at that address.
+
+Press **T** for a **Test page**. It prints the firmware version, the printer, your settings, both type faces, the MouseText characters and the seven colors. The line at the bottom of the page follows it from `Sending to the printer...` to `Printed 1 page.`
+
+![The test page](https://a2cogs.com/docs/img/print/test-page.png){width=60%}
+
+**X**, **Clear printer**, forgets the printer and turns printing off. The settings stay.
+
+## Settings
+
+Each key changes one setting and saves it. Dots and Colors are used by the next page.
+
+| Key | Setting | Choices |
+|:----|:--------|:--------|
+| O | Printing | **ON** or **OFF**. It decides whether a ProDOS 8 disk started from the card finds a printer in the card's slot. A change takes effect the next time the computer starts |
+| D | Dots | **BLENDED** blends the dots of a picture into even color and leaves text as it is. **DOT PATTERN** prints each dot where the program put it. **RIBBON** prints each dot the size an ImageWriter II makes it, so dots run together as they do on paper from that printer |
+| C | Colors | **SCREEN** prints colors closer to the screen's. **RIBBON** prints the ribbon's own cyan, magenta and yellow and the colors they mix to |
+| E | Encrypt | **ON** sends pages over an encrypted connection. The card asks the printer first, and changes the setting only when the printer answers that way |
+
+: Printing settings
+
+A card starts with Dots BLENDED and Colors SCREEN. That suits a laser or inkjet printer. On DOT PATTERN, a picture from a GS/OS paint program shows fine lines in its filled areas, because the program's printer driver draws a color as a pattern of dots.
+
+> **Note.**
+> Encrypt keeps a page from being read off your network. The card does not check the printer's certificate, so it does not prove which printer answered. Some printers offer only an older kind of encrypted connection that the card does not make. With one of those, E says `The card could not make an encrypted connection to this printer. Encrypt stays off.` and pages go as before.
+
+## Printing from a ProDOS 8 disk
+
+With Printing **ON** and a printer picked, a ProDOS 8 disk started from the card finds an ImageWriter II on a Super Serial Card in the card's slot. The card is still the disk it booted from. The Printing page names the slot.
+
+- From BASIC, `PR#7` sends what follows to the printer when the card is in slot 7, and `PR#0` ends it. The text does not show on the screen while it prints.
+- In a program, choose an ImageWriter II, or an ImageWriter, and give the card's slot as the printer's slot. In AppleWorks, add an Apple ImageWriter II on that slot. In Print Shop GS, choose the ImageWriter II with a color ribbon and a Super Serial Card in that slot.
+
+Text prints in the ImageWriter II's own draft and correspondence faces at its pitches, with MouseText. Graphics print in the ribbon's seven colors.
+
+![A Print Shop GS sign, as the card sends it to the printer](https://a2cogs.com/docs/img/print/print-shop-sign.png){width=60%}
+
+A page of text is held on the card until the program ends the page, the sheet is full, or a minute goes by with nothing more. So a few `PRINT` lines come out together a minute after the last one. A form feed sends the page at once.
+
+> **Note.**
+> A disk from the card's catalog cannot be written to. A program that keeps its printer choice on its own disk cannot save one there. **Print Shop GS (CoGS)** in the catalog has its setup saved for slot 7, so it prints with the card in slot 7. To print from another slot, run the program from a disk it can write to: **CoGS Catalog Local R/W**, or a disk image on your own share opened from **Your source** (Chapter 5).
+
+A disk that boots GS/OS is not changed by this setting. Printing from GS/OS is next.
+
+This way of printing has run on an Apple IIGS and on a 128K Apple //e, where AppleWorks 3.0 printed with the card in slot 7.
+
+## Printing from GS/OS
+
+GS/OS programs print through Apple's ImageWriter driver. A port driver named **CoGS.Card** takes what that driver sends and hands it to the card.
+
+Four boot disks in the card's catalog are set up for it: **CoGS Boot Disk (cogsall)**, **CoGS Boot (System 6.1)**, **CoGS Boot + Squeezer (cogsasq)** and **GS FLY 40th Anniversary Boot (gsfly)**. Boot one, pick a printer on the Printing page, and choose **Print** in a program. Teach, Deluxe Paint II and Platinum Paint have all printed this way.
+
+For a GS/OS disk of your own, the files are on **CoGS Util Kit (cogsutil)**.
+
+| File on the kit | Copy it to | What it is |
+|:----------------|:-----------|:-----------|
+| `Drivers/CoGS.Card` | `System:Drivers` | The port driver |
+| `Drivers/ImageWriter` | `System:Drivers` | Apple's ImageWriter driver, if your disk does not have it |
+| `CDevs/DirectConnect` | `System:CDevs` | Apple's control panel for choosing a printer, if your disk does not have it |
+
+: Printing files for your own GS/OS disk
+
+Restart, open **Control Panels**, then **DC Printer**. Choose **ImageWriter** as the printer and **CoGS.Card** as the port.
+
+In the program's print dialog, **Standard** and **Best** both work, in color or black and white. The Printing ON or OFF setting on the card does not matter here. GS/OS prints whenever a printer is picked.
+
+If no printer is picked, the driver says so when you print and names the Printing page. If the card's firmware is older than 1.52, it says `The firmware on this CoGS card does not print.`
+
+## Screenshots
+
+**S** on the main menu of CoGS Config opens the **Screenshot** page. It works on the screen that was up when you opened CoGS Config, and the first lines of the page say what kind of screen that was.
+
+![The Screenshot page](https://a2cogs.com/docs/img/print/cda-screenshot.png){width=80%}
+
+| Key | What it does |
+|:----|:-------------|
+| S | Saves the screen on the card |
+| P | Prints the screen on the printer you picked |
+| C | Deletes the screenshots on the card |
+| W | Sets or removes the password for the card's screenshot web page |
+
+: Screenshot keys
+
+The card saves and prints super hi-res screens in 320 and 640 mode with every palette on the screen, and the Apple II screens of a ProDOS 8 program started from the Finder: text in 40 and 80 columns, lo-res, double lo-res, hi-res, double hi-res, and graphics with four lines of text under them.
+
+The card keeps four screenshots. A fifth replaces the oldest. They stay on the card through a power cycle.
+
+To get them, type the address the page shows after **In a browser** into a web browser on a computer, phone or tablet on the same network. It is the card's own address, for example `http://192.168.1.60/`. The page shows each screenshot with a link that downloads it as a PNG file and a link that deletes it.
+
+Anyone on your network can open that page. To keep it to yourself, press **W** and type a password of up to 15 characters, with no spaces and no colon. The browser then asks for a name and a password. Any name will do. Saving an empty password opens the page again.
+
+The Screenshot page is in the CoGS Config desk accessory, so it needs a IIGS running GS/OS. On the startup menu of a IIGS the row is there and the page tells you where to go. An Apple //e and a ][+ do not have it, and neither does a IIGS that booted ProDOS 8 directly.
+
+## Messages
+
+| Message | Meaning |
+|:--------|:--------|
+| `No printers found.` | No printer on the network answered as an AirPrint printer. Check that the printer is on and on the same network as the card, then press F again or type its address with S |
+| `The printer does not list AirPrint.` | The printer answered and does not say it takes the page the card makes. Pages are still sent, and the printer may turn them down |
+| `The printer did not answer. Is it on, and is the address right?` | Nothing answered at that address. A printer that is asleep can take a few seconds to wake. Try again |
+| `Sent to the printer.` | The printer has the page and has not started on it |
+| `The printer stopped. Check it.` | The printer has the page and has stopped: no paper, a jam or an open door |
+| `The printer canceled the page.` | The printer dropped the page. Look at the printer's own panel for the reason |
+| `It is busy with another page. Try again when that one is out.` | The printer was still busy when the card ran out of time to wait |
+| `A print job is running. Try again when it is done.` | The card is in the middle of a program's page |
+| `Pick a printer first, with F or S.` | A setting or the test page needs a printer |
+| `The card is printing something else.` | A screen cannot go while a program's page is being sent. Try again when the page is out |
+| `No network connection.` | The card is not on a network. Join one on the Wi-Fi/Network page |
+
+: Printing and screenshot messages
+
+If you press T while the printer is still working on the page before, the Printing page can take up to about 20 seconds to answer the next key. The card is waiting for the printer to accept the new page.
 
 # Appendix A. Credits and Licenses
 ## The CoGS project
