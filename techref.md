@@ -2,7 +2,7 @@
 
 *Architecture, registers, protocol, firmware, and hardware of the CoGS card.*
 
-Describes firmware 1.52 (12/15/2026). Manual revision 48, built 2026-12-15.
+Describes firmware 1.53 (12/16/2026). Manual revision 49, built 2026-12-16.
 
 This is the complete book as one Markdown file, the same text as the HTML and PDF editions at https://a2cogs.com/docs/ (`techref.html`, and the PDF linked there). It exists for people who want to feed the book to an AI assistant or keep it beside their own code; `https://a2cogs.com/llms.txt` indexes this and the other CoGS documents. Bug reports, technical questions and corrections to info@a2cogs.com.
 
@@ -10,7 +10,7 @@ This is the complete book as one Markdown file, the same text as the HTML and PD
 # About This Book
 This book is the technical reference for the CoGS card. It describes the card at the level a programmer or hardware engineer needs: the bus interface and register map, the frame protocol and every command and event, the firmware's disk streaming engine, the services the card injects into a running Apple IIGS, the timing rules host code must follow, the hardware, and the emulator used to develop against the card without one in a slot.
 
-It describes firmware 1.52 (12/15/2026). Where a feature requires a minimum firmware version, the text says so. Behavior not described here is not part of the interface and may change.
+It describes firmware 1.53 (12/16/2026). Where a feature requires a minimum firmware version, the text says so. Behavior not described here is not part of the interface and may change.
 
 The *CoGS Owner's Manual* covers installing and using the card and is the right book for everyone else.
 
@@ -57,6 +57,7 @@ Code examples are 65816 assembly in Merlin and ca65 syntax, ORCA/C, or cc65 C, a
 | 46 | 1.51 | No change to this book. Its revision number keeps step with the Owner's Manual. |
 | 47 | 1.51 | No change to this book. Its revision number keeps step with the Owner's Manual. |
 | 48 | 1.52 | Printing and screenshots have their own chapter (Chapter 13): the printer page a ProDOS 8 boot gets, PRN_STAT `$38`, PRN_SCR `$37` and the short frame PRN_CH `$76`, the GS/OS port driver, the ImageWriter II codes the card draws, how a page reaches the printer, and the screenshot store and its web page. CONFIG has a ninth request byte and four new request key codes (Chapter 4). The warm cache is 664 lines (Chapters 1 and 6). The heartbeat reads at most 1,024 bytes a tick (Chapter 8). |
+| 49 | 1.53 | Chapter 13: the form on an A4 sheet (70 lines for a GS/OS job and the test page, 66 for a ProDOS 8 job), the Paper setting and how AUTO reads `media-ready` and `media-default`, and Returns after Control-I Z, which fixes an 8-bit Print Shop sign that ran onto a second sheet. |
 
 : Book revisions
 
@@ -2366,6 +2367,8 @@ The bus loop stores a byte back at `$Cn07` after every read of the slot page. Th
 
 The entry does not echo to the screen. After `PR#n` at a BASIC prompt, what is typed prints and does not show. Control-I commands meant for a Super Serial Card, `80N` among them, are taken out of the stream.
 
+A Return with no line feed after it feeds a line when the next character or the next Return comes, so a program that sends Returns alone gets its lines. After Control-I Z only a character feeds that line (firmware 1.53). The 8-bit Print Shop sends Control-I Z, prints through the Pascal entries and feeds all of its own paper, with two Returns in a row at the top of a page and around every fifteenth line of a sign. In 1.52 each second Return fed a line and a sign ran onto a second sheet.
+
 ## Commands
 
 ### PRN_STAT (`$38`, reply `$B8`)
@@ -2459,7 +2462,19 @@ The printer's choice is on the card, so every boot disk with these files prints 
 
 Superscript, subscript, half height, custom characters and the print direction codes are read and change nothing. A code the card does not know is counted and skipped.
 
-The page is 2550 by 3300 dots, 300 an inch, US Letter. Only the strip under the print head is held in memory, and each strip is sent as soon as the head has moved past it.
+The page is 2550 dots wide, 300 an inch, and 3300 long for US Letter: 66 lines at six to the inch, 1,584 rows of the print head. Text is allowed down to line 64. Only the strip under the print head is held in memory, and each strip is sent as soon as the head has moved past it.
+
+For an A4 sheet the page is sent 2480 by 3507 dots, with 35 dots cut from each side. How long the form is goes by who made the page (firmware 1.53).
+
+| Job | Form on an A4 sheet |
+|:----|:--------------------|
+| A GS/OS program, through `CoGS.Card` | 70 lines, 1,680 rows of the print head, 3500 dots. It is the page Apple's ImageWriter driver makes for A4 Letter in Page Setup. Text is allowed down to line 68 |
+| The card's test page | The same 70 lines |
+| A ProDOS 8 program, through the printer page | 66 lines, as on US Letter. The 3300 dots are sent at the top of the sheet with white below |
+
+: The form on A4
+
+The 8-bit Print Shop and Print Shop GS feed exactly 66 lines for a page and send no form feed, and Apple's driver also moves down its page with line feeds, so the bytes alone do not say which form a job wants. A ProDOS 8 program set to a page longer than 11 inches gets its last lines on a second sheet. The card's log names the form when a job starts: `job started, US Letter`, `job started, A4` or `job started, A4, pages of 66 lines`.
 
 Three settings on the Printing page change how the dots are drawn. They do not change what a program sends.
 
@@ -2478,7 +2493,7 @@ Three settings on the Printing page change how the dots are drawn. They do not c
 The card speaks IPP to the printer and sends each sheet as one Print-Job in Apple Raster (`image/urf`).
 
 - **Finding.** Find/Connect browses `_ipps._tcp` by multicast DNS and lists what answers. Set manually takes an address and uses port 631.
-- **Asking.** A picked printer is sent Get-Printer-Attributes. From `urf-supported`, `document-format-supported`, `media-ready` and `media-default` the card takes the dots an inch, color or gray, and US Letter or A4, and saves them. A page for a printer that takes something other than 300 dpi color Letter is refitted as it is sent.
+- **Asking.** A picked printer is sent Get-Printer-Attributes. From `urf-supported`, `document-format-supported`, `media-ready` and `media-default` the card takes the dots an inch, color or gray, and US Letter or A4, and saves them. One of the two sizes in `media-ready` is that size. Both, or neither, is the size in `media-default` (firmware 1.53; in 1.52 both read as Letter). Paper on the Printing page, US LETTER or A4, goes over the printer's answer. It is one byte at the end of the saved printing record, and a card that comes from 1.52 reads AUTO. A page for a printer that takes something other than 300 dpi color Letter is refitted as it is sent.
 - **Holding.** Up to 4 KB of a job is held until a form feed, a full sheet or 60 seconds with no byte, and is then drawn and sent in one connection. A page with more than that is drawn and sent as it arrives.
 - **Before a page.** The card sends Validate-Job and then asks for `printer-state`, and waits while the printer says it is busy or processing: up to 90 seconds for a program's page, 15 for a screen.
 - **After a page.** For a test page or a screen the card polls Get-Job-Attributes every two seconds (five when encrypted) for up to five minutes, and the menu page shows the job's state.

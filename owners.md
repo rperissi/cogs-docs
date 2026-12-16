@@ -2,13 +2,13 @@
 
 *Installing and using the CoGS card in an Apple II.*
 
-Describes firmware 1.52 (12/15/2026). Manual revision 48, built 2026-12-15.
+Describes firmware 1.53 (12/16/2026). Manual revision 49, built 2026-12-16.
 
 This is the complete book as one Markdown file, the same text as the HTML and PDF editions at https://a2cogs.com/docs/ (`owners.html`, and the PDF linked there). It exists for people who want to feed the book to an AI assistant or keep it beside their own code; `https://a2cogs.com/llms.txt` indexes this and the other CoGS documents. Bug reports, technical questions and corrections to info@a2cogs.com.
 
 ---
 # About This Manual
-This manual describes the CoGS card running firmware 1.52 (12/15/2026). It covers installing the card in an Apple II, joining a network, booting and browsing disk images, playing audio, viewing pictures, using the card from GS/OS, browsing the web, chatting with other owners, printing, keeping the firmware current, and solving problems.
+This manual describes the CoGS card running firmware 1.53 (12/16/2026). It covers installing the card in an Apple II, joining a network, booting and browsing disk images, playing audio, viewing pictures, using the card from GS/OS, browsing the web, chatting with other owners, printing, keeping the firmware current, and solving problems.
 
 It is written for anyone who owns a CoGS card. No programming knowledge is needed. Programmers who want the register map, the protocol, and the firmware internals should read the companion book, the *CoGS Technical Reference*.
 
@@ -55,6 +55,7 @@ Keys you press are written as they appear on the keyboard: Return, Esc, the arro
 | 46 | 1.51 | CoGS for MegaFlash, firmware that puts CoGS on an Apple IIc or IIc Plus with a MegaFlash board, has its own chapter (Chapter 16). It covers installing and unlocking the firmware, the two streamed drives, the keys at power-on, Install to Flash, Uthernet II emulation, CoGS Web 8-bit and updating. |
 | 47 | 1.51 | Make Pictures Disk in Image Manager 1.12 and ACIM 0.6 writes a folder's converted pictures to a ProDOS disk image as standard super hi-res files (Chapter 10). The scanned pictures can be downloaded from a2cogs.com/catalog, one picture or a week as a disk (Chapter 7). |
 | 48 | 1.52 | Printing to an AirPrint printer on your network and screenshots kept on the card have their own chapter (Chapter 17). It covers picking a printer, the settings, printing from a ProDOS 8 disk and from GS/OS, and the card's screenshot web page. The main menu has two new rows, R Printing and S Screenshot (Chapter 4). The CoGS boot disks and the util kit have the printing files (Chapter 9). |
+| 49 | 1.53 | Paper is a new setting on the Printing page, for a printer that names the wrong paper, and A4 paper has its own section in Chapter 17: a GS/OS page set to A4 Letter runs the length of the sheet, and a ProDOS 8 page stays 66 lines. The test page's last line names the sheet. Specifications names A4 as a page the card makes. |
 
 : Manual revisions
 
@@ -1914,7 +1915,7 @@ These are the lines you will see most often.
 |:----------|:------------------------------------|
 | Printers | Network printers that take AirPrint (IPP with Apple Raster), found by Bonjour or by address |
 | Printer seen by programs | ImageWriter II. On a Super Serial Card in the card's slot for ProDOS 8, through the `CoGS.Card` port driver and Apple's ImageWriter driver for GS/OS |
-| Page | 300 dots an inch, color, US Letter. Refitted for a printer that takes another resolution, black only or A4 |
+| Page | 300 dots an inch, color, US Letter or A4. Refitted for a printer that takes another resolution or black only |
 | Text | The ImageWriter II's draft and correspondence faces at its pitches, MouseText |
 | Connection | IPP on port 631. Encrypted (TLS 1.2) when the printer asks for it or Encrypt is on. The printer's certificate is not checked |
 | Screens printed and saved | Super hi-res 320 and 640. Text 40 and 80 columns, lo-res, double lo-res, hi-res, double hi-res |
@@ -2260,7 +2261,7 @@ The card then asks the printer what it takes, and the top of the page shows the 
 
 If the printer is on and does not show in the list, press **S** for **Set manually** and type its address as the printer's own panel shows it. The card prints to port 631 at that address.
 
-Press **T** for a **Test page**. It prints the firmware version, the printer, your settings, both type faces, the MouseText characters and the seven colors. The line at the bottom of the page follows it from `Sending to the printer...` to `Printed 1 page.`
+Press **T** for a **Test page**. It prints the firmware version, the printer, your settings, both type faces, the MouseText characters and the seven colors. The line at the bottom of the page follows it from `Sending to the printer...` to `Printed 1 page.` The last line on the paper names the sheet, US Letter or A4, and is the last line of text that fits it.
 
 ![The test page](https://a2cogs.com/docs/img/print/test-page.png){width=60%}
 
@@ -2276,13 +2277,23 @@ Each key changes one setting and saves it. Dots and Colors are used by the next 
 | D | Dots | **BLENDED** blends the dots of a picture into even color and leaves text as it is. **DOT PATTERN** prints each dot where the program put it. **RIBBON** prints each dot the size an ImageWriter II makes it, so dots run together as they do on paper from that printer |
 | C | Colors | **SCREEN** prints colors closer to the screen's. **RIBBON** prints the ribbon's own cyan, magenta and yellow and the colors they mix to |
 | E | Encrypt | **ON** sends pages over an encrypted connection. The card asks the printer first, and changes the setting only when the printer answers that way |
+| P | Paper | **AUTO** uses the paper the printer says it has. **US LETTER** and **A4** set the paper yourself, for a printer that names the wrong one |
 
 : Printing settings
 
-A card starts with Dots BLENDED and Colors SCREEN. That suits a laser or inkjet printer. On DOT PATTERN, a picture from a GS/OS paint program shows fine lines in its filled areas, because the program's printer driver draws a color as a pattern of dots.
+A card starts with Dots BLENDED, Colors SCREEN and Paper AUTO. That suits a laser or inkjet printer. On DOT PATTERN, a picture from a GS/OS paint program shows fine lines in its filled areas, because the program's printer driver draws a color as a pattern of dots.
 
 > **Note.**
 > Encrypt keeps a page from being read off your network. The card does not check the printer's certificate, so it does not prove which printer answered. Some printers offer only an older kind of encrypted connection that the card does not make. With one of those, E says `The card could not make an encrypted connection to this printer. Encrypt stays off.` and pages go as before.
+
+## A4 paper
+
+On AUTO the card asks the printer which paper is loaded, and the Pages row shows `US Letter` or `A4`. If the row names the wrong paper, press **P** until it shows the right one. The setting is saved and is used by the next page.
+
+An A4 sheet is a little narrower than US Letter and close to two thirds of an inch longer. The card trims about 3 mm from each side of the page, which is white margin in most programs.
+
+- From GS/OS, choose **A4 Letter** in the program's **Page Setup**. The page then runs the length of the sheet. With US Letter chosen there, the page is 11 inches long and the rest of the sheet is white.
+- From a ProDOS 8 disk, a page is 66 lines, 11 inches, as it is on US Letter. It prints from the top of the sheet and the rest is white. Print Shop and AppleWorks need no change. A program set to a page longer than 11 inches prints its last lines on a second sheet.
 
 ## Printing from a ProDOS 8 disk
 
