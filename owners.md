@@ -2,7 +2,7 @@
 
 *Installing and using the CoGS card in an Apple II.*
 
-Describes firmware 1.53 (12/16/2026). Manual revision 49, built 2026-12-16.
+Describes firmware 1.53 (12/16/2026). Manual revision 50, built 2026-12-21.
 
 This is the complete book as one Markdown file, the same text as the HTML and PDF editions at https://a2cogs.com/docs/ (`owners.html`, and the PDF linked there). It exists for people who want to feed the book to an AI assistant or keep it beside their own code; `https://a2cogs.com/llms.txt` indexes this and the other CoGS documents. Bug reports, technical questions and corrections to info@a2cogs.com.
 
@@ -56,6 +56,7 @@ Keys you press are written as they appear on the keyboard: Return, Esc, the arro
 | 47 | 1.51 | Make Pictures Disk in Image Manager 1.12 and ACIM 0.6 writes a folder's converted pictures to a ProDOS disk image as standard super hi-res files (Chapter 10). The scanned pictures can be downloaded from a2cogs.com/catalog, one picture or a week as a disk (Chapter 7). |
 | 48 | 1.52 | Printing to an AirPrint printer on your network and screenshots kept on the card have their own chapter (Chapter 17). It covers picking a printer, the settings, printing from a ProDOS 8 disk and from GS/OS, and the card's screenshot web page. The main menu has two new rows, R Printing and S Screenshot (Chapter 4). The CoGS boot disks and the util kit have the printing files (Chapter 9). |
 | 49 | 1.53 | Paper is a new setting on the Printing page, for a printer that names the wrong paper, and A4 paper has its own section in Chapter 17: a GS/OS page set to A4 Letter runs the length of the sheet, and a ProDOS 8 page stays 66 lines. The test page's last line names the sheet. Specifications names A4 as a page the card makes. |
+| 50 | 1.53 | The two-step update from 1.31 or older names the current firmware, and USB recovery files come from info@a2cogs.com (Chapter 13). The credits say what the CoGS SDK is and how it is licensed (Appendix A). |
 
 : Manual revisions
 
@@ -1703,18 +1704,18 @@ You need a live network.
 
 Stay on that page until it tells you to restart the Apple II. A typical update is a few seconds of download and a short write. Esc cancels before the write starts.
 
-A card on firmware 1.31 or older takes 1.50 in two steps, because 1.50 is larger than the room those versions set aside for an update. Pick 1.42 in the list, let the card restart, then open the list again and pick 1.50. A card on 1.32 or later goes straight to 1.50.
+A card on firmware 1.31 or older takes 1.53 in two steps, because 1.50 and later are larger than the room those versions set aside for an update. Pick 1.42 in the list, let the card restart, then open the list again and pick 1.53. A card on 1.32 or later goes straight to 1.53.
 
 The in-menu list is the published builds. A bench build that is not on a2cogs.com will not appear here. Use USB for those.
 
 ## Updating over USB
 
-1. Get `cogs-<version>.uf2`. When firmware files are released they will be on the download page at a2cogs.com; until then, write to info@a2cogs.com for a recovery file. Use the file that matches this card (the shipping card is the Pico 2 W radio build).
+1. Write to info@a2cogs.com for a recovery file, `cogs-<version>.uf2`.
 2. The first time a Pico has ever been flashed, hold the **BOOTSEL** button on the Pico while you plug USB into a computer. A drive named `RP2350` appears. Copy the UF2 onto it. The drive closes and the card restarts.
 3. After that first flash, you do not need BOOTSEL. The in-menu updater is the usual path. If the menu updater cannot run, hold BOOTSEL again and copy the UF2 the same way.
 
 > **Warning.**
-> Flash the radio build on this card. A Lite or USB-bridge UF2 uses a different bus map and the Apple II will not see the card.
+> Flash only a file made for the CoGS card. A file for another board uses a different bus map and the Apple II will not see the card.
 
 ## If an update fails
 
@@ -2385,7 +2386,7 @@ If you press T while the printer is still working on the page before, the Printi
 # Appendix A. Credits and Licenses
 ## The CoGS project
 
-CoGS is a source-available project built on the open A2Pico hardware platform. Source release of the firmware, card ROM, GS/OS software, and documentation at github.com/rperissi/cogs is planned, free for personal and noncommercial use. Commercial use, including boards sold with CoGS installed, is licensed separately. CoGS is a trademark of Rob Perissi. Designed and developed by Rob Perissi.
+CoGS is built on the open A2Pico hardware platform. The firmware source is not published. The CoGS SDK, for writing programs that use the card, is free under the MIT license at a2cogs.com/sdk. Commercial use of the firmware, including boards sold with CoGS installed, is licensed separately. CoGS is a trademark of Rob Perissi. Designed and developed by Rob Perissi.
 
 ## Hardware
 

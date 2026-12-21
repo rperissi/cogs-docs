@@ -2,7 +2,7 @@
 
 Copy this file into your project as `AGENTS.md`, `CLAUDE.md`, or a rule in `.cursor/rules/`, next to the Technical Reference (https://a2cogs.com/docs/techref.md). The Technical Reference is the contract; this file is the short list of things that go wrong when code is written from the book without having debugged against a real Apple II.
 
-CoGS is a slot card for the Apple II (IIGS and 8-bit). A program talks to it through sixteen registers at `$C080 + slot*16` and a frame protocol over two FIFOs. The card does Wi-Fi or Ethernet, DNS, TCP, TLS 1.2, HTTP and HTTPS, JSON extraction, SHA-256, random numbers, network disk images, and audio streaming. TLS 1.3 is not implemented. The firmware is pre-release and its source is not published; the register map and protocol are stable and documented, and programs written against them run on every released firmware.
+CoGS is a slot card for the Apple II (IIGS and 8-bit). A program talks to it through sixteen registers at `$C080 + slot*16` and a frame protocol over two FIFOs. The card does Wi-Fi or Ethernet, DNS, TCP, TLS 1.2, HTTP and HTTPS, JSON extraction, SHA-256, random numbers, network disk images, and audio streaming. TLS 1.3 is not implemented. The firmware's source is not published; the register map and protocol are stable and documented, and programs written against them run on every released firmware.
 
 ## The frame
 

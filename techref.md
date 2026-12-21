@@ -2,7 +2,7 @@
 
 *Architecture, registers, protocol, firmware, and hardware of the CoGS card.*
 
-Describes firmware 1.53 (12/16/2026). Manual revision 49, built 2026-12-16.
+Describes firmware 1.53 (12/16/2026). Manual revision 50, built 2026-12-21.
 
 This is the complete book as one Markdown file, the same text as the HTML and PDF editions at https://a2cogs.com/docs/ (`techref.html`, and the PDF linked there). It exists for people who want to feed the book to an AI assistant or keep it beside their own code; `https://a2cogs.com/llms.txt` indexes this and the other CoGS documents. Bug reports, technical questions and corrections to info@a2cogs.com.
 
@@ -58,6 +58,7 @@ Code examples are 65816 assembly in Merlin and ca65 syntax, ORCA/C, or cc65 C, a
 | 47 | 1.51 | No change to this book. Its revision number keeps step with the Owner's Manual. |
 | 48 | 1.52 | Printing and screenshots have their own chapter (Chapter 13): the printer page a ProDOS 8 boot gets, PRN_STAT `$38`, PRN_SCR `$37` and the short frame PRN_CH `$76`, the GS/OS port driver, the ImageWriter II codes the card draws, how a page reaches the printer, and the screenshot store and its web page. CONFIG has a ninth request byte and four new request key codes (Chapter 4). The warm cache is 664 lines (Chapters 1 and 6). The heartbeat reads at most 1,024 bytes a tick (Chapter 8). |
 | 49 | 1.53 | Chapter 13: the form on an A4 sheet (70 lines for a GS/OS job and the test page, 66 for a ProDOS 8 job), the Paper setting and how AUTO reads `media-ready` and `media-default`, and Returns after Control-I Z, which fixes an 8-bit Print Shop sign that ran onto a second sheet. |
+| 50 | 1.53 | The CoGS SDK and the active-stream check (Chapter 9). VERSION and PING read `$05`, and unit select 8 is the card-state view (Chapters 2, 3 and 4). The slot ROM asks for a block once and reports BUSY as `$27` (Chapter 6). Board revisions (Chapter 11). The emulator is not distributed (Chapter 12). Licensing in Appendix D. |
 
 : Book revisions
 
@@ -129,20 +130,22 @@ In the examples that follow, `BASE` is `$C080 + n*16`. In 65816 code the natural
 | +3 | RXHI | R | High byte of the count, as latched by the last RXLO read. |
 | +4 | CONTROL / LINKQ | W / R | Write: pulse bits, see CONTROL below. Read (firmware 1.26): LINKQ, the number of inbound link frames queued for LINK_POLL, 0 to 255 saturating, 0 unless a poll-mode link is open. A pure load with no side effect; the link layer reads it from its Marinetti poll entry before issuing LINK_POLL. Older firmware returns open bus here. |
 | +5 | ID | R | Always `$A2`. |
-| +6 | VERSION | R | Register-map generation. Reads `$04`. |
+| +6 | VERSION | R | Register-map generation. Firmware 1.53 reads `$05`. |
 | +7 | BULK | R | `$FF` when 512 or more bytes are queued for the host, otherwise `$00`. |
 | +8 | CDA | R/W | Session flag used by the IIGS desk-accessory installer: `$A5` once the desk accessory has been queued this session. Write `$A5` to set, any other value to clear. Cleared by slot reset, by soft reset, and (firmware 1.31) when SP_SCAN shows GS/OS generating its drivers, a boot with no RESET on the bus. |
 | +9 | VOLIO | R | Wrapping 8-bit count of disk data operations (reads and writes, including cache hits). |
 | +A | SYNC | R/W | Read: parser synchronization generation, incremented each time a flush-TX completes. Write: installer stage trace byte, diagnostic only. |
 | +B | DATAW_L | R | Wide pop window, low half. Each read pops one byte from the same stream as DATA. |
 | +C | DATAW_H | R | Wide pop window, high half. Same semantics as +B. |
-| +D | USTAT_H | R/W | Unit status view, see below. Write: select a mount handle 0 to 7. Read: block count, low byte. |
+| +D | USTAT_H | R/W | Write: select a mount handle 0 to 7, or 8 for card state on VERSION `$05` or later. Read for a unit: block count, low byte. |
 | +E | USTAT_M | R/W | Read: block count, middle byte. Write: acknowledge the selected unit's disk-switched flag. |
 | +F | USTAT_F | R | Unit status flags for the selected handle: bit 7 valid, bit 2 block count bit 16, bit 1 disk-switched pending, bit 0 read-only. |
 
 : I/O registers, BASE + offset
 
 ### Unit status view
+
+On VERSION `$05` or later, write `8` to +D to select the card instead of a unit. Bit 7 of +F then means a stream is active. The SDK calls these offsets `COGS_REG_USEL` and `COGS_REG_UFLG`. Check for a stream before sending a command. The check doesn't reserve the FIFO. Always select the unit again before reading its status.
 
 The three registers at +D, +E, and +F let a block driver answer a SmartPort STATUS call without a frame round trip. Write the mount handle to +D, then read +F. If bit 7 is set the card has that mount open with a final block count: +D and +E read the low and middle bytes of the count, bit 2 of +F is bit 16, bit 0 reports the read-only latch, and bit 1 reports a pending disk-switched flag, which a write to +E clears. If bit 7 is clear (not mounted, mount in progress, link not up, or the unit is under the two-phase remount hold of Chapter 6) the driver falls back to VOL_STAT and VOL_SWITCHED. The card drops bit 7 before it rewrites a changed count, so a driver that re-reads +F after the two count bytes and sees it moved knows to retry. No read of these registers has a side effect.
 
@@ -208,7 +211,7 @@ When a frame header has been consumed and the remaining payload is 512 bytes or 
 
 ### Wide drain
 
-Requires VERSION `$04`. On a 65816 with a 16-bit accumulator, one `lda DATAW_L,x` reads +B then +C in consecutive bus cycles and pops two bytes in wire order, low byte first.
+Requires VERSION `$04` or later. On a 65816 with a 16-bit accumulator, one `lda DATAW_L,x` reads +B then +C in consecutive bus cycles and pops two bytes in wire order, low byte first.
 
 1. Read RXLO then RXHI. The pair is atomic because RXLO latches RXHI. Clamp the count to the bytes your frame still owes you; the count includes anything the card queued behind it.
 2. Pop `count & ~1` bytes as 16-bit reads at +B. No STATUS reads in the loop.
@@ -339,7 +342,7 @@ There is no timeout in the protocol. The card resolves every accepted command wi
 
 ## Capability discovery
 
-PING is the feature probe. Its reply carries the firmware major and minor, the protocol version (`$04`, the same value VERSION reads), and a caps byte:
+PING is the feature probe. Its reply carries the firmware major and minor, the protocol version (the same value VERSION reads, `$05` on firmware 1.53), and a caps byte:
 
 | Bit | Name | Covers |
 |:-----|:----------|:-------------------------------------------------|
@@ -444,7 +447,7 @@ Request: none.
 |:---|:---|:------------------------------------------|
 | 0 | 1 | fw_major |
 | 1 | 1 | fw_minor |
-| 2 | 1 | proto_ver, `$04` |
+| 2 | 1 | proto_ver, `$05` on firmware 1.53. Check for `$05` or later before using the card-state view. |
 | 3 | 1 | caps, the capability bitmap in Chapter 3 |
 
 : PING reply
@@ -1218,7 +1221,7 @@ A ProDOS boot block then pulls the rest of the operating system through the `$Cn
 
 A VOL_READ that misses every cache costs one HTTP range request. Three mechanisms keep most reads off the network.
 
-**Read-ahead window.** A miss fetches 32 blocks (16 KB) starting at the requested block in one ranged GET, and the following sequential reads are served from that window. The window is allocated at the first fetch and freed on close. Windows come from a pool of five fixed buffers shared with the audio stream (two while a stream plays), the boot manifest prefetch (one) and the link layer's poll-mode inbound queue (one while a LINK_OPEN is active). When a mount needs a window and the pool is full, the least recently used idle window is flushed to the flash cache and released, and that mount refetches on its next miss. A window with a fetch on the wire is never taken; if every window is on the wire the read answers BUSY and the ROM retries. Before firmware 1.41 the eviction ran only against a fixed count of two windows, so a mount made while a stream played with a link open found no buffer and GS/OS reported it could not read the disk. To a host that does not redirect, the connection is kept alive and parked between windows, so one TLS handshake serves a whole boot. A redirecting host (a CDN front) is reconnected per window because the target can change.
+**Read-ahead window.** A miss fetches 32 blocks (16 KB) starting at the requested block in one ranged GET, and the following sequential reads are served from that window. The window is allocated at the first fetch and freed on close. Windows come from a pool of five fixed buffers shared with the audio stream (two while a stream plays), the boot manifest prefetch (one) and the link layer's poll-mode inbound queue (one while a LINK_OPEN is active). When a mount needs a window and the pool is full, the least recently used idle window is flushed to the flash cache and released, and that mount refetches on its next miss. A window with a fetch on the wire is never taken; if every window is on the wire the read answers BUSY, which the ROM reports as `$27`. Before firmware 1.41 the eviction ran only against a fixed count of two windows, so a mount made while a stream played with a link open found no buffer and GS/OS reported it could not read the disk. To a host that does not redirect, the connection is kept alive and parked between windows, so one TLS handshake serves a whole boot. A redirecting host (a CDN front) is reconnected per window because the target can change.
 
 **Flash warm cache.** Every block fetched is also written into a persistent cache in the card's flash: 664 lines of 7 blocks (3584 bytes) in 4 KB sectors, about 2.3 MiB. A line is keyed by a hash of the URL and a content tag (the origin's ETag or Last-Modified header when it sends one, otherwise the file size). A changed image fails the tag and is refetched; a same-size replacement with no validator can serve stale lines until the cache is wiped from the card menu. The cache is read-only with respect to the network: volume writes never land in it, so flash erase count grows only with new blocks seen. Every sector is self-describing and the directory is rebuilt by scanning at power-on. A cold boot from an image whose working set is cached completes with no network reads.
 
@@ -1250,7 +1253,7 @@ Writes use the window in the other direction: the ROM maps the view, MVNs the ca
 
 The `$2F` matters for Eject. When GS/OS ejects a unit the Finder re-reads block 2 of that unit once more. `$27` is a media error that the Finder retries at once and without limit, which froze the desktop with the mouse still moving while the card saw thousands of STATUS reads a second; `$2F` is what a 3.5 drive answers after an eject and the Finder settles on the first one. The GS/OS generated SmartPort driver passes the device's code through unchanged. The ProDOS block entry still returns `$27` for an empty unit.
 
-Every wait in the ROM that could block is bounded. A missing reply is an I/O error to the operating system, not a hang. A block read is retried up to eight times, each retry beginning with a flush of the card-to-host FIFO and a fresh request; the card serves the repeat from cache.
+Every wait in the ROM that could block is bounded. A missing reply is an I/O error to the operating system, not a hang. The shipped ROM asks for a block once. It does not repeat a read or a write that came back with an error, so any nonzero result from the card reaches the caller as the code in the table, and a program that wants a second try makes the call again. The eight-attempt verified read (a flush of the card-to-host FIFO and a fresh request each time, the repeat served from the card's cache) is in the diagnostic ROM only, assembled with `VERIFY2=1`. The one loop in the shipped ROM is the boot's read of block 0. It asks again about every 130 ms on any error other than no volume, so the card has time to join and probe, and opens the menu when its count runs out.
 
 ## The mount table and units
 
@@ -1522,6 +1525,10 @@ The card's processor can come out of a power dip a fraction of a second before t
 # Programming the Card
 
 This chapter shows how to talk to the card from your own programs: detecting it, sending a command and reading its reply, draining bulk data, fetching over HTTPS, extracting one value from JSON, using the hash and random services, and mounting a disk image. Two-player network play through the Game Room lobby, which uses only the HTTP and JSON_GET calls shown here, is Chapter 10. Examples are given in 65816 assembly, in ORCA/C using the `cogslib` library, and in cc65 C for 8-bit hosts. The assembly is ca65 syntax.
+
+The [CoGS SDK](https://a2cogs.com/sdk/) includes a C client for cc65 and ORCA/C. Start with `examples/catalog.c` to fetch a JSON document and read one field. Run `make test` to try the same program with fixed replies on a development computer. Use `make apple2` or `make gs` for the card. The [SDK guide](https://a2cogs.com/sdk/guide/) covers the build options and the examples in assembly and ORCA/Pascal.
+
+The SDK's `cogs_start` checks the card before it sends PING. On protocol 5 or later it first checks whether a stream is active and returns `COGS_ERR_STREAM_BUSY` if so. On older cards, stop playback yourself. Only one foreground program or driver can read the reply FIFO at a time.
 
 Throughout, `BASE` is `$C080 + n*16` for slot n. The register offsets from Chapter 2 are:
 
@@ -2174,13 +2181,11 @@ The board is a standard-height Apple II peripheral card, four layers, 1.6 mm, wi
 
 ## Board revisions
 
-The production board is revision 3.2. Every revision reproduces the same bus interface, pin assignment, and register behavior, and the firmware cannot distinguish them from one another or from a Pico 2 W on an A2Pico development carrier.
-
-The A2Pico carrier (Pico 2 W on the classic 74LVC245 A2Pico board) runs the same firmware with no wired port. Firmware built for the A2Pico 2 Lite family uses a different GPIO map and is a separate UF2; the Firmware Update page matches the manifest's board tag to the running board so one is never flashed with the other.
+The production board is revision 3.2. Every revision reproduces the same bus interface, pin assignment, and register behavior, and the firmware cannot distinguish them from one another.
 
 # The Emulator
 
-A software model of the card exists as a MAME slot device, so software for the card can be developed and tested in an emulated Apple II with no card in a slot. The same device is built into a CoGS-enabled copy of the Ample front end on macOS. The model is not distributed yet. It runs the firmware's own sources, and the firmware is pre-release, so the device ships with the source release (Appendix D) and not before. This chapter describes what the model implements, how it differs from the card, how the Ample build is put together, and how it is scripted for the automated tests, so a program written against this book behaves the same when the emulator is available.
+A software model of the card exists as a MAME slot device and is used to test the card's own software in an emulated Apple II. The same device is built into a CoGS-enabled copy of the Ample front end on macOS. The model is not distributed, because it runs the firmware's own sources. To test a program without a card, use the fixed replies in the CoGS SDK (Chapter 9). This chapter describes what the model implements, how it differs from the card, how the Ample build is put together, and how it is scripted for the automated tests.
 
 ## What the model implements
 
@@ -2933,7 +2938,7 @@ Your hub
 # Appendix D. Credits and Licenses
 ## The CoGS project
 
-CoGS is a source-available project designed and developed by Rob Perissi, built on the open A2Pico hardware platform. Source release of the firmware, card ROM, GS/OS software, the Image Manager, the emulator device, and documentation at github.com/rperissi/cogs is planned, free for personal and noncommercial use. Commercial use, including boards sold with CoGS installed, is licensed separately. The CoGS card design files are not published. CoGS is a trademark of Rob Perissi.
+CoGS is designed and developed by Rob Perissi and built on the open A2Pico hardware platform. The firmware source is not published. The CoGS SDK, for writing programs that use the card, is free under the MIT license at a2cogs.com/sdk. Commercial use of the firmware, including boards sold with CoGS installed, is licensed separately. The CoGS card design files are not published. CoGS is a trademark of Rob Perissi.
 
 ## Hardware lineage
 
