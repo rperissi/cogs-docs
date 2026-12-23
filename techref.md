@@ -2,7 +2,7 @@
 
 *Architecture, registers, protocol, firmware, and hardware of the CoGS card.*
 
-Describes firmware 1.53 (12/16/2026). Manual revision 50, built 2026-12-21.
+Describes firmware 1.54 (12/22/2026). Manual revision 51, built 2026-12-22.
 
 This is the complete book as one Markdown file, the same text as the HTML and PDF editions at https://a2cogs.com/docs/ (`techref.html`, and the PDF linked there). It exists for people who want to feed the book to an AI assistant or keep it beside their own code; `https://a2cogs.com/llms.txt` indexes this and the other CoGS documents. Bug reports, technical questions and corrections to info@a2cogs.com.
 
@@ -10,7 +10,7 @@ This is the complete book as one Markdown file, the same text as the HTML and PD
 # About This Book
 This book is the technical reference for the CoGS card. It describes the card at the level a programmer or hardware engineer needs: the bus interface and register map, the frame protocol and every command and event, the firmware's disk streaming engine, the services the card injects into a running Apple IIGS, the timing rules host code must follow, the hardware, and the emulator used to develop against the card without one in a slot.
 
-It describes firmware 1.53 (12/16/2026). Where a feature requires a minimum firmware version, the text says so. Behavior not described here is not part of the interface and may change.
+It describes firmware 1.54 (12/22/2026). Where a feature requires a minimum firmware version, the text says so. Behavior not described here is not part of the interface and may change.
 
 The *CoGS Owner's Manual* covers installing and using the card and is the right book for everyone else.
 
@@ -59,6 +59,7 @@ Code examples are 65816 assembly in Merlin and ca65 syntax, ORCA/C, or cc65 C, a
 | 48 | 1.52 | Printing and screenshots have their own chapter (Chapter 13): the printer page a ProDOS 8 boot gets, PRN_STAT `$38`, PRN_SCR `$37` and the short frame PRN_CH `$76`, the GS/OS port driver, the ImageWriter II codes the card draws, how a page reaches the printer, and the screenshot store and its web page. CONFIG has a ninth request byte and four new request key codes (Chapter 4). The warm cache is 664 lines (Chapters 1 and 6). The heartbeat reads at most 1,024 bytes a tick (Chapter 8). |
 | 49 | 1.53 | Chapter 13: the form on an A4 sheet (70 lines for a GS/OS job and the test page, 66 for a ProDOS 8 job), the Paper setting and how AUTO reads `media-ready` and `media-default`, and Returns after Control-I Z, which fixes an 8-bit Print Shop sign that ran onto a second sheet. |
 | 50 | 1.53 | The CoGS SDK and the active-stream check (Chapter 9). VERSION and PING read `$05`, and unit select 8 is the card-state view (Chapters 2, 3 and 4). The slot ROM asks for a block once and reports BUSY as `$27` (Chapter 6). Board revisions (Chapter 11). The emulator is not distributed (Chapter 12). Licensing in Appendix D. |
+| 51 | 1.54 | GS/OS printer drivers, PRN_STAT bits 3 through 7 and PRN_LJ (Chapters 4 and 13). The write ring, late reads and Last Session, and the Apple //e stack at startup (Chapter 6). VERSION and PING still report `$05` (Chapters 2 through 4). |
 
 : Book revisions
 
@@ -130,7 +131,7 @@ In the examples that follow, `BASE` is `$C080 + n*16`. In 65816 code the natural
 | +3 | RXHI | R | High byte of the count, as latched by the last RXLO read. |
 | +4 | CONTROL / LINKQ | W / R | Write: pulse bits, see CONTROL below. Read (firmware 1.26): LINKQ, the number of inbound link frames queued for LINK_POLL, 0 to 255 saturating, 0 unless a poll-mode link is open. A pure load with no side effect; the link layer reads it from its Marinetti poll entry before issuing LINK_POLL. Older firmware returns open bus here. |
 | +5 | ID | R | Always `$A2`. |
-| +6 | VERSION | R | Register-map generation. Firmware 1.53 reads `$05`. |
+| +6 | VERSION | R | Register-map generation. Firmware 1.54 reads `$05`. |
 | +7 | BULK | R | `$FF` when 512 or more bytes are queued for the host, otherwise `$00`. |
 | +8 | CDA | R/W | Session flag used by the IIGS desk-accessory installer: `$A5` once the desk accessory has been queued this session. Write `$A5` to set, any other value to clear. Cleared by slot reset, by soft reset, and (firmware 1.31) when SP_SCAN shows GS/OS generating its drivers, a boot with no RESET on the bus. |
 | +9 | VOLIO | R | Wrapping 8-bit count of disk data operations (reads and writes, including cache hits). |
@@ -342,7 +343,7 @@ There is no timeout in the protocol. The card resolves every accepted command wi
 
 ## Capability discovery
 
-PING is the feature probe. Its reply carries the firmware major and minor, the protocol version (the same value VERSION reads, `$05` on firmware 1.53), and a caps byte:
+PING is the feature probe. Its reply carries the firmware major and minor, the protocol version (the same value VERSION reads, `$05` on firmware 1.54), and a caps byte:
 
 | Bit | Name | Covers |
 |:-----|:----------|:-------------------------------------------------|
@@ -396,6 +397,7 @@ This chapter lists every command the card accepts, grouped by function. Each ent
 | `$34` | NONCE_CANCEL | `$B3` | Immediate | Card services |
 | `$37` | PRN_SCR | `$B7` | Deferred | Printing (Chapter 13) |
 | `$38` | PRN_STAT | `$B8` | Immediate | Printing (Chapter 13) |
+| `$39` | PRN_LJ | `$B9` | Immediate on begin and end | Printing through `CoGS.Card` (Chapter 13) |
 | `$40` | LINK_OPEN | `$C0` | Immediate | Link layer |
 | `$41` | LINK_FRAME | none | Immediate | Link layer |
 | `$42` | LINK_CLOSE | `$C2` | Immediate | Link layer |
@@ -447,7 +449,7 @@ Request: none.
 |:---|:---|:------------------------------------------|
 | 0 | 1 | fw_major |
 | 1 | 1 | fw_minor |
-| 2 | 1 | proto_ver, `$05` on firmware 1.53. Check for `$05` or later before using the card-state view. |
+| 2 | 1 | proto_ver, `$05` on firmware 1.54. Check for `$05` or later before using the card-state view. |
 | 3 | 1 | caps, the capability bitmap in Chapter 3 |
 
 : PING reply
@@ -859,7 +861,7 @@ Two request forms:
 - handle, block (4 bytes), 512 data bytes: the data is in the frame.
 - handle, block (4 bytes), flags: with flags bit 0, VOLWR_WIN, the 512 bytes are taken from the `$C800` block window, which the host filled before sending this header.
 
-Reply: handle, result, block (4 bytes). The card writes the block to the origin with a ranged HTTP PUT and invalidates cached copies. Result 19, WIN_SHORT, means fewer than 512 bytes were stored into the window and nothing was written; the host resends with the data in the frame. A write the origin rejects (HTTP 403, 405, 501) latches the mount read-only; VOL_STAT then reports the flag and later writes fail immediately with 11, UNSUPPORTED, without network traffic.
+Reply: handle, result, block (4 bytes). Success can mean the block is in the write ring, awaiting a ranged HTTP PUT to the origin (Chapter 6). A read returns the newest copy in the ring. Result 19, WIN_SHORT, means fewer than 512 bytes were stored into the window and nothing was written; the host resends with the data in the frame. A write the origin rejects (HTTP 403, 405, 501) latches the mount read-only; VOL_STAT then reports the flag and later writes fail immediately with 11, UNSUPPORTED, without network traffic.
 
 ### VOL_CLOSE (`$52`, reply `$D2`)
 
@@ -1182,6 +1184,8 @@ The `$Cn80` entry takes the standard ProDOS parameters in zero page: command at 
 
 The `$Cn83` entry takes the standard inline command byte and parameter list pointer. Standard and extended calls are both accepted; extended calls carry 24-bit buffer addresses and are the only path that executes 65816 instructions. All other code in the ROM is NMOS 6502, so the same image runs in a II Plus, an enhanced IIe, and a IIGS.
 
+Firmware 1.54 handles standard SmartPort and ProDOS calls even when the stack wraps within page 1. An Apple //e does not initialize S at power-on. With a low S, earlier ROMs could read into page 2 and ProDOS 8 could hang during startup or enter the Monitor at `2885-` or `2886-`.
+
 STATUS code 0 on unit 0 returns the device count and seven zero bytes, and from firmware 1.30 also sends the card SP_SCAN with payload 0, the boot marker (see "Pending eject" below). STATUS code 0 on a unit returns the general status byte and a 24-bit block count. From firmware 1.31 every per-unit STATUS also sends SP_SCAN with payload 1 + status code, which is how the card tells GS/OS's driver generation (unit 0, then a DIB) from ProDOS 8's loader (unit 0, then code 0) and clears its CDA latch only for the former (Chapter 4, SP_SCAN). STATUS code 3 returns the Device Information Block:
 
 | Field | Value |
@@ -1307,9 +1311,35 @@ Three consecutive polls unanswered (connection refused, timed out, or a non-2xx 
 
 ## Writable volumes
 
-VOL_WRITE stores a block with a ranged HTTP PUT to the origin and invalidates the block in the read-ahead window and the flash cache. Whether an origin accepts writes cannot be known in advance; the first write the origin rejects with 403, 405, or 501 latches the mount read-only. From then on writes fail without network traffic, VOL_STAT reports VOLF_RO, and the ROM reports write protected, so the operating system sees a locked disk rather than repeated I/O errors. Re-pointing the unit clears the latch.
+VOL_WRITE stores blocks with ranged HTTP PUTs. A completed write updates the read window and invalidates the corresponding flash cache line. Whether an origin accepts writes cannot be known in advance; the first write the origin rejects with 403, 405, or 501 latches the mount read-only. From then on writes fail without network traffic, VOL_STAT reports VOLF_RO, and the ROM reports write protected, so the operating system sees a locked disk rather than repeated I/O errors. Re-pointing the unit clears the latch.
 
 The a2cogs catalog, GitHub, and the Internet Archive are read-only origins. The CoGS Image Manager share and `cogs_share.py --writable` accept PUTs.
+
+### The write ring
+
+The first write waits for the origin to accept it. Once the mount has proved writable, the card can acknowledge a write as soon as it has copied the block into a 32-block ring (16 KB). It sends up to 16 adjacent blocks per PUT. A read checks the ring first. A rewrite of a block already being sent uses a new slot, and the newer copy wins.
+
+When the ring fills, the next write waits for room. The ring keeps the URL and 2IMG offset of one mount until it drains, even if the unit is remounted. Writes to a different image meanwhile wait for the origin. Power loss can discard acknowledged blocks that have not yet reached the share.
+
+The card retries temporary PUT failures for about 30 seconds. If it gives up, it logs the number of lost blocks and fails any write waiting for space. Later writes must get an answer from the origin again.
+
+### Overlapping requests
+
+From firmware 1.54 a PUT leaves the receive buffer of an outstanding read alone. Through 1.53, starting the PUT could fail the read with ProDOS I/O ERROR (`$27`). A read waiting on an overlapping write now gets the new block. Each mount's receive buffer belongs to its most recent probe or read. A late answer can't overwrite a new read window or change the 2IMG offset after a remount.
+
+### Disk errors in Last Session
+
+After a restart, open About / Update and press D twice. From firmware 1.54 the saved log includes these entries.
+
+| Example (shortened) | Meaning |
+|:------------------------------------|:----------------------------------------------|
+| `h=0 read blk=147 failed code=4 wb=0+0` | Unit 1 (handles start at 0), block 147, error 4 (Appendix A). The two counts are blocks waiting to be sent and blocks already in flight |
+| `older read answered late (206), dropped` | The card discarded an HTTP reply to a superseded read. A `probe` is a mount check |
+| `WRITE-BEHIND FAULT` | The write ring could not be flushed. The entry reports how many blocks were lost |
+
+: Disk errors in Last Session
+
+Failed block requests and superseded requests share a limit of eight entries per boot. Repeated identical block failures count once in a row. Write protection, an empty unit and a disconnected link don't count. A write-ring fault is logged separately.
 
 ## Disk image formats and sources
 
@@ -2333,19 +2363,18 @@ end)
 
 # Printing and Screenshots
 
-Firmware 1.52 prints to a network printer and keeps screenshots in flash. This chapter covers what a host program sees: the slot page a ProDOS 8 boot gets, the three commands, what the card understands of the ImageWriter II's codes, how a page reaches the printer, and the screenshot store with its web page.
+GS/OS programs print through the Print Manager and the `CoGS.Card` port driver. Firmware 1.54 adds five printer drivers to the ImageWriter path that started in 1.52. The printer is selected on the card's Printing page. There is no host command to change it.
 
-## Two ways in
+## Printing paths
 
 | Host | Path |
-|:----------|:------------------------------------------------------------------|
-| ProDOS 8 program | The slot answers as a Super Serial Card. The program calls `$Cn00` or the Pascal 1.1 entries with each character. The page's code sends the character to the card as PRN_CH |
-| GS/OS program | Apple's ImageWriter driver writes to a port driver, `CoGS.Card`, in `System:Drivers`. The port driver sends each byte as PRN_CH |
+|:------------------------|:------------------------------------------------------------|
+| ProDOS 8 program | A Super Serial Card slot page sends each character from `$Cn00` or the Pascal write entry as PRN_CH |
+| GS/OS with ImageWriter | `CoGS.Card` sends ImageWriter II codes as PRN_CH |
+| GS/OS with CoGS Native, LaserWriter or Harmonie | `CoGS.Card` checks PRN_STAT and sends the job with PRN_LJ |
 | The card's desk accessory | Sends the screen itself as PRN_SCR. The card draws it |
 
-: Printing paths
-
-Either way the bytes are ImageWriter II data. The card draws them on a page and sends the page to the printer. Picking the printer is done on the card's Printing page and has no host command.
+: Host printing paths
 
 ## The printer page
 
@@ -2385,8 +2414,15 @@ Request: no payload. Reply: err, flags, then the printer's name, 0 to 31 charact
 | 0 | A printer is picked |
 | 1 | Printing is ON for a ProDOS 8 boot |
 | 2 | A job, a screen or a test page is under way |
+| 3 | LaserJet III |
+| 4 | DeskJet 560C |
+| 5 | Epson LQ4000 |
+| 6 | CoGS Native |
+| 7 | Counted PostScript transport |
 
 : PRN_STAT flags
+
+Bits 3 through 7 describe the drivers the card accepts from firmware 1.54 on. Bit 7 does not say that the selected printer accepts PostScript.
 
 Firmware older than 1.52 answers with ERROR (`$93`), sock `$FF`, code 11 UNSUPPORTED. A host program asks PRN_STAT and receives `$B8` before it sends its first PRN_CH, for the reason in the next section.
 
@@ -2395,6 +2431,21 @@ Firmware older than 1.52 answers with ERROR (`$93`), sock `$FF`, code 11 UNSUPPO
 One byte for the printer. This is the protocol's one short frame: the host writes the opcode and then the byte, two writes, with no length bytes. Firmware older than 1.52 parses `$76` as an ordinary opcode and reads the next two bytes as a length, which swallows whatever the host sends next. That is why a host asks PRN_STAT first.
 
 There is no reply. The card deals with the byte before it takes another, and while the printer is slow to take a page the card stops reading its queue, so STATUS bit 6 (TX_READY) holds the host off. A host that sends PRN_CH waits on TX_READY before each of the two writes, as for any frame.
+
+### PRN_LJ (`$39`, reply `$B9`)
+
+Firmware 1.54. This command carries the five additional drivers' jobs in ordinary frames. The first payload byte selects the step. Begin and end return `err, step` in the same dispatch. They can wait for the printer. Data has no reply.
+
+| Step | Payload after the step byte |
+|:--------------------------|:------------------------------------------------------|
+| 0, 3, 4 or 5 (begin) | None. Select LaserJet III, DeskJet 560C, Epson LQ or CoGS Native respectively |
+| 6 or 7 (begin) | Document length, four bytes little-endian. Step 6 requests PostScript and step 7 requests the LaserWriter draft |
+| 1 (data) | 1 to 128 bytes in the selected driver's format |
+| 2 (end) | None. The reply reports the job result |
+
+: PRN_LJ steps used by CoGS.Card
+
+The data formats are specific to the port driver and firmware. Applications should use the Print Manager or send ImageWriter II codes with PRN_CH. A lost end reply doesn't establish that the printer missed the job. The port warns the user and doesn't repeat data or end.
 
 ### PRN_SCR (`$37`, reply `$B7`)
 
@@ -2442,14 +2493,38 @@ When S or P is pressed on the Screenshot page, the card's CONFIG reply has flag 
 
 ## The GS/OS port driver
 
-`CoGS.Card` is a GS/OS port driver (file type `$BB`, auxiliary type `$0002`, 1,551 bytes). The Print Manager lists it in the DC Printer control panel beside the Printer and Modem ports. With ImageWriter chosen as the printer and CoGS.Card as the port, Apple's ImageWriter driver draws the page and writes ImageWriter II codes to the port.
+`CoGS.Card` is a GS/OS port driver (file type `$BB`, auxiliary type `$0002`, 5,334 bytes in the 1.54 kit, previously 1,551). The Print Manager lists it in the DC Printer control panel beside the Printer and Modem ports. With ImageWriter chosen as the printer and CoGS.Card as the port, Apple's ImageWriter driver draws the page and writes ImageWriter II codes to the port.
 
 - The driver finds the card by its presence probe (Chapter 2) in a slot set to Your Card.
-- It asks PRN_STAT before a job and before its first byte. No answer in about four seconds counts as yes, so a slow card does not block a print.
+- The ImageWriter path asks PRN_STAT before a job and before its first byte. A timeout is not an explicit refusal. The additional drivers require confirmation of the corresponding capability bit.
 - With no printer picked, no card found, or firmware that answers UNSUPPORTED, it puts up an alert and fails the call. The program sees the Print Manager's port error.
 - It identifies itself to the ImageWriter driver as an ImageWriter II with a color ribbon.
 
 The printer's choice is on the card, so every boot disk with these files prints to the same printer.
+
+The CoGS Util Kit carries the port as `Harmonie/CoGS.Card` and `Drivers/CoGS.Card`. The additional printer drivers are in `Harmonie`. Install the port and selected drivers in `System:Drivers`. The current port still works with ImageWriter on firmware 1.52 and 1.53.
+
+### CoGS Native
+
+`CoGS.Native` (`$BB`, auxiliary type `$0001`) records QuickDraw II pictures and spools up to 128 selected pages in GS memory. Large bitmaps can exhaust memory sooner. The driver sends supported marks directly and replays other drawing in strips. `PrPixelMap` isn't supported. Install the supplied bitmap fonts from `Harmonie/Fonts` in `System:Fonts`, keeping existing files of the same name.
+
+`PrDefault` selects 300 dpi black. The portrait drawing area is 8 by 10 inches on US Letter or 8 by 11 on A4. The normal layout uses 72 points per inch. Setting both `prInfo.iHRes` and `prInfo.iVRes` to 300, 600 or 1200 before `PrValidate` selects device dots. The paper must match the card's setting. For higher resolutions the card asks the printer again and uses the highest supported setting up to the requested resolution.
+
+At 1200 dpi on Letter, a fitted 320 by 200 color picture from Platinum Paint expands each source pixel into 30 by 30 dots. The driver sends each expanded row with a repeat count instead of replaying the whole picture for every strip. In a raster capture at 600 dpi this produced the same page as a direct 600 dpi request. Black text can be darker when reduced from 1200 to 600 because any black dot in a two-by-two group survives.
+
+### LaserWriter
+
+Apple's System 6.0.4 LaserWriter driver is absent from the System 6.1 disk. `CoGS.Card` answers the driver's queries as a LaserWriter II NT without AppleTalk. The port buffers the document in GS memory until close, in 32 KB increments up to `$FEFFFF` bytes. It discards a job that lacks the final `%%EOF`.
+
+At step 6 the card checks the printer's document formats. A printer that lists `application/postscript` gets the document unchanged in one IPP job. Only a complete response listing `image/urf` without PostScript permits the port to begin a draft instead (error 4 at step 6). An unanswered query or an interrupted transfer doesn't trigger a draft.
+
+The card recognizes a subset of the records in Apple's output. It doesn't interpret general PostScript. The grayscale draft is limited to eight portrait US Letter sheets and 384 drawing operations, with 16,384 bytes shared by text, fonts and pictures for the entire document. Fonts may be substituted. The card checks the whole draft before sending the first sheet. Unsupported records or a size limit can rule out even a one-page draft.
+
+### Harmonie
+
+The CoGS versions of Vitesse's LaserJet III (2.1), DeskJet 560C and Epson LQ (2.11b) use **Internal** rendering. Install both the `.HAR` driver (`$BB`, auxiliary type `$0001`) and its matching `.FL` file. The files have the base names `LaserJetIII`, `DeskJet560C` and `EpsonLQ`. These drivers use special sequences to send pictures and strips of indexed pixels to the card. They require `CoGS.Card`.
+
+LaserJet III prints black at up to 300 dpi. DeskJet 560C prints black or color up to 300 dpi. Its **600 x 300** setting in **B&W** produces a 600 x 600 page. Epson LQ goes up to 360 dpi. The **DJ/LQ LEGAL** Paper setting selects US Legal for DeskJet and Epson LQ only. Select US Legal in Page Setup too. Other drivers treat that setting as AUTO.
 
 ## ImageWriter II codes
 
@@ -2473,7 +2548,7 @@ For an A4 sheet the page is sent 2480 by 3507 dots, with 35 dots cut from each s
 
 | Job | Form on an A4 sheet |
 |:----|:--------------------|
-| A GS/OS program, through `CoGS.Card` | 70 lines, 1,680 rows of the print head, 3500 dots. It is the page Apple's ImageWriter driver makes for A4 Letter in Page Setup. Text is allowed down to line 68 |
+| A GS/OS program, through ImageWriter and `CoGS.Card` | 70 lines, 1,680 rows of the print head, 3500 dots. It is the page Apple's ImageWriter driver makes for A4 Letter in Page Setup. Text is allowed down to line 68 |
 | The card's test page | The same 70 lines |
 | A ProDOS 8 program, through the printer page | 66 lines, as on US Letter. The 3300 dots are sent at the top of the sheet with white below |
 
@@ -2481,7 +2556,7 @@ For an A4 sheet the page is sent 2480 by 3507 dots, with 35 dots cut from each s
 
 The 8-bit Print Shop and Print Shop GS feed exactly 66 lines for a page and send no form feed, and Apple's driver also moves down its page with line feeds, so the bytes alone do not say which form a job wants. A ProDOS 8 program set to a page longer than 11 inches gets its last lines on a second sheet. The card's log names the form when a job starts: `job started, US Letter`, `job started, A4` or `job started, A4, pages of 66 lines`.
 
-Three settings on the Printing page change how the dots are drawn. They do not change what a program sends.
+Dots and Colors on the Printing page change how ImageWriter dots are drawn. They do not change what a program sends.
 
 | Setting | Effect |
 |:----------|:------------------------------------------------------------------|
@@ -2493,13 +2568,15 @@ Three settings on the Printing page change how the dots are drawn. They do not c
 
 : Drawing settings
 
+From firmware 1.54 BLENDED preserves individual black wires for fine 160 dpi monochrome graphics under emphasis with no explicit ribbon selection. This keeps ImageWriter Best strokes from averaging to gray. The card recognizes the command stream, so matching monochrome artwork gets the same treatment.
+
 ## From page to printer
 
-The card speaks IPP to the printer and sends each sheet as one Print-Job in Apple Raster (`image/urf`).
+The card sends each raster sheet as one IPP Print-Job in Apple Raster (`image/urf`). A PostScript job can carry multiple sheets in one document.
 
 - **Finding.** Find/Connect browses `_ipps._tcp` by multicast DNS and lists what answers. Set manually takes an address and uses port 631.
-- **Asking.** A picked printer is sent Get-Printer-Attributes. From `urf-supported`, `document-format-supported`, `media-ready` and `media-default` the card takes the dots an inch, color or gray, and US Letter or A4, and saves them. One of the two sizes in `media-ready` is that size. Both, or neither, is the size in `media-default` (firmware 1.53; in 1.52 both read as Letter). Paper on the Printing page, US LETTER or A4, goes over the printer's answer. It is one byte at the end of the saved printing record, and a card that comes from 1.52 reads AUTO. A page for a printer that takes something other than 300 dpi color Letter is refitted as it is sent.
-- **Holding.** Up to 4 KB of a job is held until a form feed, a full sheet or 60 seconds with no byte, and is then drawn and sent in one connection. A page with more than that is drawn and sent as it arrives.
+- **Asking.** A picked printer is sent Get-Printer-Attributes. From `urf-supported`, `document-format-supported`, `media-ready` and `media-default` the card takes the dots an inch, color or gray, and US Letter or A4, and saves them. One of the two sizes in `media-ready` is that size. Both, or neither, is the size in `media-default` (firmware 1.53; in 1.52 both read as Letter). Paper on the Printing page, US LETTER or A4, goes over the printer's answer. It is one byte at the end of the saved printing record, and a card that comes from 1.52 reads AUTO. The card refits ImageWriter output as it is sent if the printer needs something other than 300 dpi color Letter.
+- **Holding ImageWriter data.** Up to 4 KB of a job is held until a form feed, a full sheet or 60 seconds with no byte, and is then drawn and sent in one connection. A page with more than that is drawn and sent as it arrives.
 - **Before a page.** The card sends Validate-Job and then asks for `printer-state`, and waits while the printer says it is busy or processing: up to 90 seconds for a program's page, 15 for a screen.
 - **After a page.** For a test page or a screen the card polls Get-Job-Attributes every two seconds (five when encrypted) for up to five minutes, and the menu page shows the job's state.
 - **Encryption.** The connection is plain unless the printer answers 426 Upgrade Required, refuses the plain connection, or Encrypt is ON. An encrypted connection is TLS 1.2, tried on the saved port and then on 443. The printer's certificate is not checked. A printer that offers only RSA key exchange cannot be reached encrypted.

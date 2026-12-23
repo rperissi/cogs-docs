@@ -2,18 +2,18 @@
 
 *Installing and using the CoGS card in an Apple II.*
 
-Describes firmware 1.53 (12/16/2026). Manual revision 50, built 2026-12-21.
+Describes firmware 1.54 (12/22/2026). Manual revision 51, built 2026-12-22.
 
 This is the complete book as one Markdown file, the same text as the HTML and PDF editions at https://a2cogs.com/docs/ (`owners.html`, and the PDF linked there). It exists for people who want to feed the book to an AI assistant or keep it beside their own code; `https://a2cogs.com/llms.txt` indexes this and the other CoGS documents. Bug reports, technical questions and corrections to info@a2cogs.com.
 
 ---
 # About This Manual
-This manual describes the CoGS card running firmware 1.53 (12/16/2026). It covers installing the card in an Apple II, joining a network, booting and browsing disk images, playing audio, viewing pictures, using the card from GS/OS, browsing the web, chatting with other owners, printing, keeping the firmware current, and solving problems.
+This manual describes the CoGS card running firmware 1.54 (12/22/2026). It covers installing the card in an Apple II, joining a network, booting and browsing disk images, playing audio, viewing pictures, using the card from GS/OS, browsing the web, chatting with other owners, printing, keeping the firmware current, and solving problems.
 
 It is written for anyone who owns a CoGS card. No programming knowledge is needed. Programmers who want the register map, the protocol, and the firmware internals should read the companion book, the *CoGS Technical Reference*.
 
 ## How this manual is organized
-Chapter 1, *Read This First*, is two pages on what the card is and what you need. Chapter 2, *Quick Start*, gets a card from the box to a running disk image. The chapters after that cover one part of the card each, in the order you are likely to meet them. *Troubleshooting* and *Specifications* come after those. The last chapter, *CoGS for MegaFlash on the Apple IIc*, is for a IIc or IIc Plus with a MegaFlash board, which runs CoGS without a card.
+Chapter 1, *Read This First*, is two pages on what the card is and what you need. Chapter 2, *Quick Start*, gets a card from the box to a running disk image. The chapters after that cover one part of the card each, in the order you are likely to meet them. *Troubleshooting* and *Specifications* come after those. Chapter 16 covers CoGS for MegaFlash on a IIc or IIc Plus. Chapter 17 covers printing and screenshots.
 
 ## Conventions
 Keys you press are written as they appear on the keyboard: Return, Esc, the arrow keys, and combinations such as Ctrl-OpenApple-Esc. Menu items, buttons, and screen names are in **bold**. Text you type, file names, and anything the screen shows verbatim are in `monospace`.
@@ -57,6 +57,7 @@ Keys you press are written as they appear on the keyboard: Return, Esc, the arro
 | 48 | 1.52 | Printing to an AirPrint printer on your network and screenshots kept on the card have their own chapter (Chapter 17). It covers picking a printer, the settings, printing from a ProDOS 8 disk and from GS/OS, and the card's screenshot web page. The main menu has two new rows, R Printing and S Screenshot (Chapter 4). The CoGS boot disks and the util kit have the printing files (Chapter 9). |
 | 49 | 1.53 | Paper is a new setting on the Printing page, for a printer that names the wrong paper, and A4 paper has its own section in Chapter 17: a GS/OS page set to A4 Letter runs the length of the sheet, and a ProDOS 8 page stays 66 lines. The test page's last line names the sheet. Specifications names A4 as a page the card makes. |
 | 50 | 1.53 | The two-step update from 1.31 or older names the current firmware, and USB recovery files come from info@a2cogs.com (Chapter 13). The credits say what the CoGS SDK is and how it is licensed (Appendix A). |
+| 51 | 1.54 | Five more GS/OS printer drivers, installation from the CoGS Util Kit and paper choices (Chapters 14, 15 and 17). Saving to a share, Last Session and ProDOS 8 startup on an Apple //e (Chapters 5 and 14). Long podcast names (Chapter 6), repeating a slideshow (Chapter 7) and Wikipedia (Chapter 11). |
 
 : Manual revisions
 
@@ -561,7 +562,7 @@ Some images boot but do not mount on the GS/OS desktop: 5.25 game disks with the
 
 Share a folder with CoGS Image Manager and save that URL as the disk source (Chapter 10). Browse then has a Y row. Those disk images boot the same way catalog disk images do. Image Manager does not convert disk files. Drop `.2mg`, `.po`, or `.hdv`.
 
-Saves, high scores, and GS/OS desktop files land in the disk image file on your computer when the share is writable. Keep a copy of anything you care about. The card does not grow a disk image and does not create a new file. It only writes blocks inside a disk image that already exists.
+With a writable share, the card saves changes in the disk image on your computer. The last blocks can still be on their way when a program says it has finished. Leave the computer and share running for a few seconds after a save. If a save fails, see Last Session in Chapter 14. Keep a copy of anything you care about. The card does not grow a disk image and does not create a new file. It only writes blocks inside a disk image that already exists.
 
 ## Writing to a disk
 
@@ -616,6 +617,7 @@ Browse Audio opens on **What do you want to hear?**
 | L | Find by name (searches the a2cogs catalog) |
 | Y | Your source, when you have saved an audio URL |
 | R | Internet radio |
+| C | Podcasts |
 
 : Browse Audio hub
 
@@ -670,6 +672,10 @@ R on the audio hub opens the station list. Search from that list. Play is the sa
 
 When a station sends the name of what it is playing, Now Playing shows it under the station's name and changes it with each song. Most stations send artist and title. A long one takes a second line, and anything past 76 characters is cut. A station that sends nothing, or only its own name, says `Live stream` there.
 
+## Podcasts
+
+Press **C** in Browse Audio. Pick a show from **Top shows**, browse by genre or use **Find by name**. Press Return on a show to list its episodes, then Return on an episode to play it. Firmware 1.54 fixes a problem displaying show names longer than 29 characters.
+
 ## Playing in the background
 
 B from Now Playing leaves **CoGS Config** and keeps the music going. Open **CoGS Config** again and you land on Now Playing, not the hub. S stops. Esc goes to the main menu with the music still playing (firmware 1.32 or later), so Browse Disks, Disk Drives, Clock and Card Status work while you listen; the Browse Audio row reads Now Playing and brings the player page back. Q leaves the music playing and closes **CoGS Config**. Browse Pictures and box art work while the music plays (firmware 1.32 or later); the card fetches the still over a second connection and keeps the stream going. Firmware updates still wait until the music stops. A program that takes the sound chip for itself will interrupt playback. Stop from the player before you launch something that needs the Ensoniq.
@@ -722,7 +728,7 @@ The same pictures are on the web at a2cogs.com/catalog. There every picture has 
 
 ## Slideshow
 
-S on a list starts a show. With nothing marked it runs the whole folder from the row you are on to the last picture, fetching the later pages as it goes, so the full A to Z plays through without stopping at a page edge. Inside a week of scanned images the show keeps going into the next week when the current one ends, so S on week 01 runs every scanned image the card knows about (the prompt gives the count). Mark stills with Space first and the show walks the marks instead. The prompt before the show says which it will do. Esc stops it and puts you back on the list, on the page the show reached.
+S on a list starts a show. With nothing marked it runs the whole folder from the row you are on to the last picture, fetching the later pages as it goes, so the full A to Z plays through without stopping at a page edge. Inside a week of scanned images the show keeps going into the next week when the current one ends, so S on week 01 runs every scanned image the card knows about (the prompt gives the count). Mark stills with Space first and the show walks the marks instead. The prompt before the show says which it will do. At the prompt, Return plays the show once. L repeats it. After the last picture the show starts again from the first mark, or from the row you started on, and keeps going until you press Esc. Esc stops it and puts you back on the list, on the page the show reached.
 
 ## Picture formats
 
@@ -1439,6 +1445,8 @@ Style sheets are read for what this screen can show, such as what is hidden, bol
 
 The home page lists them. Text and "lite" editions are the fastest: text.npr.org, lite.cnn.com, cbc.ca/lite, plaintextsports.com. Wikipedia, Hacker News, the Apple II sites, NASA's picture pages and DuckDuckGo's HTML search all work. Large front pages such as cnn.com and nytimes.com open, and take longer because the card has to read several megabytes to find the text.
 
+Wikipedia sometimes refused the first page of a session. Starting with firmware 1.54, CoGS Web identifies itself to Wikimedia sites. If a site asks it to wait 1 to 20 seconds before fetching a page again (HTTP 429), it waits and tries once more.
+
 # CoGS Community Messenger
 
 CoGS Community Messenger is a live chat for people who own a CoGS card, and you use it from the Apple II. Everyone who is signed in is in one room, the Lobby. Two people who agree to be friends also get a private chat and can send each other files.
@@ -1704,7 +1712,7 @@ You need a live network.
 
 Stay on that page until it tells you to restart the Apple II. A typical update is a few seconds of download and a short write. Esc cancels before the write starts.
 
-A card on firmware 1.31 or older takes 1.53 in two steps, because 1.50 and later are larger than the room those versions set aside for an update. Pick 1.42 in the list, let the card restart, then open the list again and pick 1.53. A card on 1.32 or later goes straight to 1.53.
+A card on firmware 1.31 or older takes 1.54 in two steps, because 1.50 and later are larger than the room those versions set aside for an update. Pick 1.42 in the list, let the card restart, then open the list again and pick 1.54. A card on 1.32 or later goes straight to 1.54.
 
 The in-menu list is the published builds. A bench build that is not on a2cogs.com will not appear here. Use USB for those.
 
@@ -1780,6 +1788,8 @@ If a2cogs.com is blocked on your LAN, set **Image/Audio Source** to a local shar
 | Same disk image on two drives | Clear one. The card will not mount a duplicate. |
 | Browse says "Same name as drive 3" | Another drive already holds a disk with that volume name, maybe the same image from a different source. Clear that drive (X on Disk Drives) and pick again. Firmware 1.41 or later; before that GS/OS asked you to rename one of them. |
 | GS/OS "can't read" a disk you just mounted while music plays and a network program is connected | Fixed in firmware 1.41. The card ran out of buffers with the radio, a Marinetti connection and the boot disk all holding one. Update from About / Update. On older firmware, stop the music or mount before connecting. |
+| Saving to a disk on your share sometimes ends in I/O ERROR, or you read old data after a save or a change of disk | Update to 1.54. Older firmware could mix up a read and a write or use a reply for the previous disk. Check the saved file against a good copy. |
+| ProDOS 8 stops at the Monitor on an Apple //e during startup, sometimes with `2885-` or `2886-` and a `*` | Update to 1.54. If you can't get to the menu, turn the computer off and on and try again. |
 | 8-bit machine, GS title | Use the 8-bit list, or a title marked 8b. |
 | CoGS Web 8-bit stops at a screen that says the IIe has 64K, or shows text with every second letter missing | The program needs 128K, which is the Extended 80-Column Card in the auxiliary slot. With the power off, check that the card is the extended one and is pressed down into its slot. Chapter 11 has more. |
 | IIGS: `system error $0201` and a Restart button while GS/OS is starting | The computer has less memory than GS/OS needs, which is 1 MB at the least. The card is working. Hold M through power-on and boot an 8-bit disk such as Total Replay, or add a memory card. Chapter 5 lists what each kind of disk needs. |
@@ -1807,6 +1817,8 @@ Two things about an AppleSqueezer v2 with an SD card (core 14 or later), both of
 ## Asking for help
 
 Open **About / Update** (press 0) and press **D**. The Support Snapshot is one screen with the card's firmware, card ID, link, address, uptime, memory, and, when something has failed, an **Errs** line naming what failed and why. Take a photo of the screen right after the problem happens and send it to info@a2cogs.com with a sentence on what you were doing, or post it in the **#cogs** channel on the Apple2Infinitum Slack. That one picture usually answers the question. If you photograph the About page instead, the ID is on its top line.
+
+After restarting, open **About / Update** and press **D** twice for **Last Session**. Firmware 1.54 saves up to eight disk errors or late replies from the previous session. A late reply was ignored. `WRITE-BEHIND FAULT` means the share didn't receive all the changes. Check the file before replacing a backup.
 
 ## Audio problems
 
@@ -1846,7 +1858,7 @@ If it never appears, the card is not being polled (wrong slot setting, or the ma
 
 ## Printing problems
 
-Open **Printing** (R on the card's menu) and press T for a test page. If the test page prints, the card and the printer are fine and the program's printer setup is the place to look: an ImageWriter II in the card's slot for a ProDOS 8 program, ImageWriter on CoGS.Card in **DC Printer** for GS/OS.
+Open **Printing** (R on the card's menu) and press T for a test page. If it prints, check the program's setup. In ProDOS 8 choose an ImageWriter II in the card's slot. In GS/OS check that **DC Printer** has **CoGS.Card** as the port for your driver (Chapter 17).
 
 | Symptom | Check |
 |:--------|:------|
@@ -1856,6 +1868,9 @@ Open **Printing** (R on the card's menu) and press T for a test page. If the tes
 | `PR#n` prints, and nothing shows on the screen | That is how the card's printer works. Type `PR#0` to get the screen back. |
 | A few lines of text do not print right away | The card holds a page of text for a minute in case more is coming. A form feed sends it at once. |
 | A GS/OS program says no printer is picked | Pick one on the Printing page. GS/OS and the card's menu share the same printer. |
+| Only ImageWriter works | Update to 1.54 and replace the port driver with `Harmonie/CoGS.Card` from cogsutil. For Harmonie, copy both files for your driver and choose Internal rendering. |
+| LaserWriter says `No network-not supported` | Click OK. CoGS.Card prints without AppleTalk. |
+| `The print job was not confirmed.` | Check the printer before printing again. It may have received the job. |
 | Print Shop GS says its disk is write protected | The catalog's disk cannot be written to. It is set up for the card in slot 7 (Chapter 17). |
 | Colors in a printed picture show fine lines | Set Dots to BLENDED on the Printing page. |
 
@@ -1915,8 +1930,10 @@ These are the lines you will see most often.
 | Item | Specification |
 |:----------|:------------------------------------|
 | Printers | Network printers that take AirPrint (IPP with Apple Raster), found by Bonjour or by address |
-| Printer seen by programs | ImageWriter II. On a Super Serial Card in the card's slot for ProDOS 8, through the `CoGS.Card` port driver and Apple's ImageWriter driver for GS/OS |
-| Page | 300 dots an inch, color, US Letter or A4. Refitted for a printer that takes another resolution or black only |
+| ProDOS 8 | ImageWriter II on a Super Serial Card in the card's slot |
+| GS/OS | `CoGS.Card` port with CoGS Native, ImageWriter, LaserWriter (System 6.0.4), LaserJet III, DeskJet 560C or Epson LQ |
+| Page | US Letter or A4. ImageWriter draws at 300 dpi. CoGS Native offers up to 1200 dpi. Actual resolution and color depend on the printer. DeskJet 560C and Epson LQ also support US Legal |
+| LaserWriter | PostScript if the printer accepts it. Limited grayscale draft on portrait US Letter for Apple Raster printers without PostScript |
 | Text | The ImageWriter II's draft and correspondence faces at its pitches, MouseText |
 | Connection | IPP on port 631. Encrypted (TLS 1.2) when the printer asks for it or Encrypt is on. The printer's certificate is not checked |
 | Screens printed and saved | Super hi-res 320 and 640. Text 40 and 80 columns, lo-res, double lo-res, hi-res, double hi-res |
@@ -2230,13 +2247,13 @@ If the menu will not open at all, install the uf2 file over USB again, as in *In
 
 # Printing and Screenshots
 
-The card prints to a printer on your network. Programs see an ImageWriter II, and the card turns what they send into a page the printer takes. No other computer takes part.
+The card prints directly to a printer on your network. GS/OS programs can use CoGS Native for color or black at up to 1200 dpi, Apple's ImageWriter or LaserWriter driver, or a Harmonie driver. ProDOS 8 programs see an ImageWriter II in the card's slot.
 
 It also saves the screen. From CoGS Config on a IIGS you print the screen that was up, or keep it on the card and download it from a web browser as a picture.
 
 ## What you need
 
-- A CoGS card with firmware 1.52 or later, joined to a network. Chapter 13 covers updating.
+- A CoGS card joined to a network. ImageWriter and screenshots need firmware 1.52 or later. The other GS/OS drivers need 1.54 and the new `CoGS.Card` file. Update the card first (Chapter 13).
 - A printer on the same network that takes AirPrint. Most network printers sold in the last ten years do. A printer that works only with a driver from its maker does not.
 - For printing from GS/OS, the printing files on your boot disk. The CoGS boot disks have them. *Printing from GS/OS* below lists them for a disk of your own.
 
@@ -2270,7 +2287,7 @@ Press **T** for a **Test page**. It prints the firmware version, the printer, yo
 
 ## Settings
 
-Each key changes one setting and saves it. Dots and Colors are used by the next page.
+Each key changes one setting and saves it. Dots and Colors affect ImageWriter output.
 
 | Key | Setting | Choices |
 |:----|:--------|:--------|
@@ -2278,7 +2295,7 @@ Each key changes one setting and saves it. Dots and Colors are used by the next 
 | D | Dots | **BLENDED** blends the dots of a picture into even color and leaves text as it is. **DOT PATTERN** prints each dot where the program put it. **RIBBON** prints each dot the size an ImageWriter II makes it, so dots run together as they do on paper from that printer |
 | C | Colors | **SCREEN** prints colors closer to the screen's. **RIBBON** prints the ribbon's own cyan, magenta and yellow and the colors they mix to |
 | E | Encrypt | **ON** sends pages over an encrypted connection. The card asks the printer first, and changes the setting only when the printer answers that way |
-| P | Paper | **AUTO** uses the paper the printer says it has. **US LETTER** and **A4** set the paper yourself, for a printer that names the wrong one |
+| P | Paper | **AUTO** uses the paper the printer says it has. **US LETTER** and **A4** set the paper yourself, for a printer that names the wrong one. **DJ/LQ LEGAL** is for US Legal with DeskJet 560C or Epson LQ. Other drivers treat it as AUTO |
 
 : Printing settings
 
@@ -2291,9 +2308,9 @@ A card starts with Dots BLENDED, Colors SCREEN and Paper AUTO. That suits a lase
 
 On AUTO the card asks the printer which paper is loaded, and the Pages row shows `US Letter` or `A4`. If the row names the wrong paper, press **P** until it shows the right one. The setting is saved and is used by the next page.
 
-An A4 sheet is a little narrower than US Letter and close to two thirds of an inch longer. The card trims about 3 mm from each side of the page, which is white margin in most programs.
+An A4 sheet is a little narrower than US Letter and close to two thirds of an inch longer. For ImageWriter output the card trims about 3 mm from each side of the page, which is white margin in most programs.
 
-- From GS/OS, choose **A4 Letter** in the program's **Page Setup**. The page then runs the length of the sheet. With US Letter chosen there, the page is 11 inches long and the rest of the sheet is white.
+- With ImageWriter under GS/OS, choose **A4 Letter** in the program's **Page Setup**. The page then runs the length of the sheet. With US Letter chosen there, the page is 11 inches long and the rest of the sheet is white.
 - From a ProDOS 8 disk, a page is 66 lines, 11 inches, as it is on US Letter. It prints from the top of the sheet and the rest is white. Print Shop and AppleWorks need no change. A program set to a page longer than 11 inches prints its last lines on a second sheet.
 
 ## Printing from a ProDOS 8 disk
@@ -2318,25 +2335,63 @@ This way of printing has run on an Apple IIGS and on a 128K Apple //e, where App
 
 ## Printing from GS/OS
 
-GS/OS programs print through Apple's ImageWriter driver. A port driver named **CoGS.Card** takes what that driver sends and hands it to the card.
+Pick your network printer on the card's **Printing** page. In GS/OS, **DC Printer** chooses the driver that draws the page. Leave the port set to **CoGS.Card** whichever driver you choose. Printing ON or OFF on the card applies only to ProDOS 8.
 
-Four boot disks in the card's catalog are set up for it: **CoGS Boot Disk (cogsall)**, **CoGS Boot (System 6.1)**, **CoGS Boot + Squeezer (cogsasq)** and **GS FLY 40th Anniversary Boot (gsfly)**. Boot one, pick a printer on the Printing page, and choose **Print** in a program. Teach, Deluxe Paint II and Platinum Paint have all printed this way.
+The CoGS boot disks start with **ImageWriter** on **CoGS.Card** selected. You can print right away from Teach or a paint program. The System 6.0.4 disks include all six drivers. **CoGS Boot (System 6.1)** has all except LaserWriter.
 
-For a GS/OS disk of your own, the files are on **CoGS Util Kit (cogsutil)**.
+### Choosing a driver
 
-| File on the kit | Copy it to | What it is |
-|:----------------|:-----------|:-----------|
-| `Drivers/CoGS.Card` | `System:Drivers` | The port driver |
-| `Drivers/ImageWriter` | `System:Drivers` | Apple's ImageWriter driver, if your disk does not have it |
-| `CDevs/DirectConnect` | `System:CDevs` | Apple's control panel for choosing a printer, if your disk does not have it |
+Open **Control Panels**, then **DC Printer**. Choose the driver and **CoGS.Card**. Open **Page Setup** in your program after changing drivers. Each has its own settings.
+
+| Driver | When to use it |
+|:------------------|:--------------------------------------------------------------|
+| CoGS Native | Black or color on US Letter or A4, at 300, 600 or 1200 dpi |
+| ImageWriter | Programs set up for an ImageWriter II. Try Standard or Best, in color or black and white |
+| LaserWriter | PostScript output on a printer that accepts it, or a limited grayscale draft on a raster printer |
+| LaserJet III | Black at up to 300 dpi |
+| DeskJet 560C | Black or color up to 300 dpi. For 600 x 600, choose **600 x 300** and **B&W** |
+| Epson LQ | Up to 360 dpi |
+
+: GS/OS drivers on CoGS.Card
+
+**CoGS Native.** Choose 300 dpi or **More...** in Page Setup. Choose the same paper as on the card's Printing page. Both sizes print upright. In **Print** you can change the resolution, check **Color**, choose 1 to 99 copies or set a page range with **From** and **To**. Command-period cancels the job. Sheets already sent may still print.
+
+Leave **Fit single pictures** checked to print a single 320 by 200 picture from Platinum Paint 8 inches wide and 5 inches high. Uncheck it for the original size. The setting doesn't enlarge pictures placed in a document.
+
+Higher resolutions can take longer. A printer that offers 600 dpi but not 1200 prints a 1200 dpi request at 600. Black text may look darker that way. The fonts are still bitmaps. Try 300 dpi first for text.
+
+**ImageWriter.** With Dots set to BLENDED, firmware 1.54 keeps fine black strokes in Best mode that could print gray before.
+
+**LaserWriter.** The title `No network-not supported` means Apple's driver isn't using AppleTalk. Click **OK** to print. You don't need to change Paper on the card. The GS holds the document in memory until the last page is ready.
+
+A PostScript printer gets the document unchanged. If the printer lists Apple Raster without PostScript, the card can draw a grayscale draft on upright US Letter, up to eight pages. Type may look different. A complex picture can exceed the limit even on one page. If the card can't draw the draft it prints none of the pages. Choose CoGS Native or ImageWriter instead.
+
+**Harmonie.** LaserJet III, DeskJet 560C and Epson LQ are Vitesse drivers. The name describes the printer the driver was written for. You can use any of the three with the network printer you picked. Choose **Internal** rendering in the print dialog and check the resolution. It may start low. These copies work only through CoGS.Card. For a printer on the GS printer port, use the original Harmonie disk.
+
+For Legal paper with DeskJet 560C or Epson LQ, choose **US Legal** in Page Setup and press **P** on the card's Printing page until it shows **DJ/LQ LEGAL**. Press **P** again after the job to return to AUTO.
+
+### Installing on your own GS/OS disk
+
+Start from your writable boot disk and mount **CoGS Util Kit (cogsutil)**. In the Finder, open **Harmonie** on the kit. Its **Read.Me** lists the files. Back up your old `CoGS.Card`, then copy the new port driver and the printer drivers you want.
+
+| File or folder on cogsutil | Where it belongs on your boot disk |
+|:------------------------------------|:---------------------------------------------|
+| `Harmonie/CoGS.Card` | `System:Drivers`. The copy in `Drivers` on the kit is the same port driver |
+| `Harmonie/CoGS.Native` | `System:Drivers` |
+| `Harmonie/Fonts` | Copy the files inside to `System:Fonts`. Keep any fonts you already have with the same names |
+| `Harmonie/LaserWriter` | `System:Drivers` on System 6.0.4 only |
+| `Harmonie/LaserJetIII.HAR` and `Harmonie/LaserJetIII.FL` | Copy both to `System:Drivers` |
+| `Harmonie/DeskJet560C.HAR` and `Harmonie/DeskJet560C.FL` | Copy both to `System:Drivers` |
+| `Harmonie/EpsonLQ.HAR` and `Harmonie/EpsonLQ.FL` | Copy both to `System:Drivers` |
+| `Drivers/ImageWriter` | `System:Drivers` if missing on System 6.0.4 |
+| `CDevs/DirectConnect` | `System:CDevs` if missing on System 6.0.4. This supplies DC Printer |
 
 : Printing files for your own GS/OS disk
 
-Restart, open **Control Panels**, then **DC Printer**. Choose **ImageWriter** as the printer and **CoGS.Card** as the port.
+For CoGS Native, copy the fonts as well as the driver. On System 6.1 use that system's own ImageWriter and DirectConnect. Don't copy Apple's System 6.0.4 files to a 6.1 disk. Restart the GS and choose the driver in **DC Printer**.
 
-In the program's print dialog, **Standard** and **Best** both work, in color or black and white. The Printing ON or OFF setting on the card does not matter here. GS/OS prints whenever a printer is picked.
-
-If no printer is picked, the driver says so when you print and names the Printing page. If the card's firmware is older than 1.52, it says `The firmware on this CoGS card does not print.`
+> **Note.**
+> If the alert says `The print job was not confirmed`, check the printer before printing again. A sheet may already have printed. The card doesn't send the job a second time.
 
 ## Screenshots
 
