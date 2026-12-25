@@ -1,12 +1,20 @@
 # Building for the CoGS card: notes for coding assistants
 
-Copy this file into your project as `AGENTS.md`, `CLAUDE.md`, or a rule in `.cursor/rules/`, next to the Technical Reference (https://a2cogs.com/docs/techref.md). The Technical Reference is the contract; this file is the short list of things that go wrong when code is written from the book without having debugged against a real Apple II.
+Copy this file into your project as `AGENTS.md`, `CLAUDE.md`, or a rule in `.cursor/rules/`, next to the Technical Reference (https://a2cogs.com/docs/techref.md). Use the Technical Reference for register definitions and the command payloads.
 
-CoGS is a slot card for the Apple II (IIGS and 8-bit). A program talks to it through sixteen registers at `$C080 + slot*16` and a frame protocol over two FIFOs. The card does Wi-Fi or Ethernet, DNS, TCP, TLS 1.2, HTTP and HTTPS, JSON extraction, SHA-256, random numbers, network disk images, and audio streaming. TLS 1.3 is not implemented. The firmware's source is not published; the register map and protocol are stable and documented, and programs written against them run on every released firmware.
+CoGS is a slot card for the Apple II and Apple ///. A program talks to it through sixteen registers at `$C080 + slot*16` and a frame protocol over two FIFOs. The card supports Wi-Fi or Ethernet and handles TLS 1.2. TLS 1.3 isn't implemented.
+
+## Native Apple ///
+
+- Firmware 1.55 detects both machines. PING returns `01 37 05 FF` as the four payload bytes. Check major and minor for SOS support. Protocol v0.5 (`$05`) hasn't changed. CONFIG machine code 7 identifies native Apple /// mode. It has run on a physical Apple ///, a //e and a IIGS. The SOS printing tests used emulation.
+- Update in an Apple II before moving an older card. From 1.31 or earlier, install 1.42 first. The Apple /// updater hides older releases. The HALT screen confirms staging only. Wait at least 15 seconds and until the LED stops flickering, then power off and back on. Turn both computers off before moving the card.
+- The two hosts share D1. Force the menu to choose a compatible disk. Use Solid Apple with the [CoGS startup floppy](https://a2cogs.com/iii/#boot) in the internal drive on Apple's original ROM, Space with SOSHDBoot, or M on the Apple II. SOS uses `.PROFILE` and `.PB2` for the CoGS disks. `.D1` and `.D2` are floppies. For writable images use an `iii` folder under the Image Manager share.
+- Select 1 MHz for slot I/O. Finish FIFO exchanges before SOS disk or clock calls. LOCALTIME with no payload returns six bytes. Send ASCII `3` (`$33`) for ten BCD bytes in PCLOCK order. Zero century means use the native clock. Preserve preferences beyond byte 14 (Technical Reference Chapter 4).
+- [SOS text printing](https://a2cogs.com/iii/#printing) is in preview. The `.PRINTER` driver on the Writer and BASIC test disks checks PRN_STAT at OPEN. The catalog disks don't include it. The card's own test page doesn't exercise this driver.
 
 ## The frame
 
-Every command is `opcode, LEN_LO, LEN_HI, payload`, written one byte at a time to DATA (+0). Every reply and event comes back the same way. Command payloads are at most 2048 bytes. A `$91` DATA event payload is at most 1024 bytes; other replies have no cap (STREAM_READ can return 6 + 4096), so read the two length bytes first and discard what you cannot keep. The card never interleaves the bytes of two frames, and never fragments one.
+An ordinary command is `opcode, LEN_LO, LEN_HI, payload`, written one byte at a time to DATA (+0). Every reply and event comes back the same way. Command payloads are at most 2048 bytes. A `$91` DATA event payload is at most 1024 bytes; other replies have no cap (STREAM_READ can return 6 + 4096), so read the two length bytes first and discard what you cannot keep. Frames don't interleave. Drain large replies while they arrive. For printer data only, after checking PRN_STAT, send PRN_CH as `$76` and one byte without a length or reply.
 
 Replies to network commands are deferred: the command is accepted at once, the reply arrives when the work is done, and events (`$91` DATA, `$93` ERROR, `$95` HTTP_DONE, link state) can arrive before it. Read frames until you see the opcode you are waiting for, and consume or discard everything else. Never assume the next frame is your reply.
 
@@ -55,7 +63,7 @@ A packet driver, a Marinetti link layer, an IP65 driver, or any stack with its o
 ## Platform
 
 - 8-bit hosts (][+, //e, //c) and the IIGS in emulation mode have 8-bit indexes and none of the 16-bit index rule applies. Everything else does.
-- Slot I/O runs at 1 MHz on every host, accelerated or not. Register timing never changes; only the instruction time between accesses does.
+- Apple II slot I/O runs at 1 MHz, even on an accelerated IIGS.
 - GS/OS programs can use `cogslib` (ORCA/C). 8-bit programs in cc65 use the same frame protocol; the Technical Reference has a cc65 host and the RetroWRITE fork (https://github.com/rperissi/RetroWRITE, `src/ovl_net.c`) is a complete 8-bit client for GET, PUT, and the retained stream. Programs written against fujinet-lib link against cogs-fujinet-lib (https://github.com/rperissi/cogs-fujinet-lib) with no source change. Two-player network games use the Game Room lobby (https://github.com/rperissi/cogs-gameroom).
 - Error codes are in Technical Reference Appendix A. The ones you will meet first: 1 NOT_JOINED, 2 DNS_FAIL, 3 CONN_TIMEOUT, 4 CONN_REFUSED (also a non-2xx on STREAM_OPEN), 6 CERT_VERIFY, 9 BUF_OVERRUN, 10 BAD_FRAME, 11 UNSUPPORTED, 13 NO_RETAINED, 14 JSON_NOPATH.
 

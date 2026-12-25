@@ -2,7 +2,7 @@
 
 *Architecture, registers, protocol, firmware, and hardware of the CoGS card.*
 
-Describes firmware 1.54 (12/22/2026). Manual revision 51, built 2026-12-22.
+Describes firmware 1.55 (12/25/2026). Manual revision 52, built 2026-12-25.
 
 This is the complete book as one Markdown file, the same text as the HTML and PDF editions at https://a2cogs.com/docs/ (`techref.html`, and the PDF linked there). It exists for people who want to feed the book to an AI assistant or keep it beside their own code; `https://a2cogs.com/llms.txt` indexes this and the other CoGS documents. Bug reports, technical questions and corrections to info@a2cogs.com.
 
@@ -10,12 +10,14 @@ This is the complete book as one Markdown file, the same text as the HTML and PD
 # About This Book
 This book is the technical reference for the CoGS card. It describes the card at the level a programmer or hardware engineer needs: the bus interface and register map, the frame protocol and every command and event, the firmware's disk streaming engine, the services the card injects into a running Apple IIGS, the timing rules host code must follow, the hardware, and the emulator used to develop against the card without one in a slot.
 
-It describes firmware 1.54 (12/22/2026). Where a feature requires a minimum firmware version, the text says so. Behavior not described here is not part of the interface and may change.
+It describes firmware 1.55 (12/25/2026). Where a feature requires a minimum firmware version, the text says so. Behavior not described here is not part of the interface and may change.
+
+The same slot card runs in the Apple II and the native Apple ///. Firmware 1.55 adds Apple /// startup and SOS support without changing protocol v0.5. It has run on a physical Apple ///. The detailed Apple /// results in this book come from emulation, and slot timing hasn't been measured on the machine.
 
 The *CoGS Owner's Manual* covers installing and using the card and is the right book for everyone else.
 
 ## Organization
-Chapters 1 to 3 describe the card from the outside: architecture, registers, framing. Chapters 4 and 5 are the command and event reference. Chapters 6 to 8 describe how the firmware implements disks, desk accessories, and tools, and the timing rules that follow from the bus. Chapter 9 is a programming guide with examples in 65816 assembly, ORCA/C, and cc65. Chapter 10 is the Game Room lobby, the matchmaking service for two-player games. Chapter 11 is the hardware. Chapter 12 is the emulator. Appendices A to C are lookup tables; Appendix D lists credits and licenses.
+Chapters 1 to 3 describe the card from the outside: architecture, registers, framing. Chapters 4 and 5 are the command and event reference. Chapters 6 to 8 describe how the firmware implements disks, desk accessories, and tools, and the timing rules that follow from the bus. Chapter 9 is a programming guide with examples in 65816 assembly, ORCA/C, and cc65. Chapter 10 is the Game Room lobby, the matchmaking service for two-player games. Chapter 11 is the hardware. Chapter 12 is the emulator. Chapter 13 covers printing, including the SOS `.PRINTER` driver. Appendices A to C are lookup tables; Appendix D lists credits and licenses.
 
 ## Acknowledgments
 The card's bus interface is the A2Pico design: the firmware library by Oliver Schmidt (MIT license) and the hardware by Ralle Palaveev. CoGS reproduces that interface and links the A2Pico PIO bus library unchanged; the register semantics, timing rules, and `$C800` sharing described in this book were worked out on that foundation, and Oliver Schmidt reviewed the bus timing and the `$C800` sharing arrangement.
@@ -60,50 +62,53 @@ Code examples are 65816 assembly in Merlin and ca65 syntax, ORCA/C, or cc65 C, a
 | 49 | 1.53 | Chapter 13: the form on an A4 sheet (70 lines for a GS/OS job and the test page, 66 for a ProDOS 8 job), the Paper setting and how AUTO reads `media-ready` and `media-default`, and Returns after Control-I Z, which fixes an 8-bit Print Shop sign that ran onto a second sheet. |
 | 50 | 1.53 | The CoGS SDK and the active-stream check (Chapter 9). VERSION and PING read `$05`, and unit select 8 is the card-state view (Chapters 2, 3 and 4). The slot ROM asks for a block once and reports BUSY as `$27` (Chapter 6). Board revisions (Chapter 11). The emulator is not distributed (Chapter 12). Licensing in Appendix D. |
 | 51 | 1.54 | GS/OS printer drivers, PRN_STAT bits 3 through 7 and PRN_LJ (Chapters 4 and 13). The write ring, late reads and Last Session, and the Apple //e stack at startup (Chapter 6). VERSION and PING still report `$05` (Chapters 2 through 4). |
+| 52 | 1.55 | Apple /// startup and SOS disks (Chapters 1, 6 and 7, Appendix B). Protocol v0.5, CONFIG machine 7 and the SOS LOCALTIME request (Chapters 2 to 4). Slot timing and emulation (Chapters 8, 9 and 12). SOS text printing (Chapter 13). |
 
 : Book revisions
 
 # Architecture
 
-The CoGS card is a Raspberry Pi Pico 2 W module and a bus interface on one board. Every function of the card, from answering a slot read within 500 ns to terminating a TLS session, runs on the module's RP2350 microcontroller. This chapter describes how that work is divided and how data moves between the Apple II and the network.
+The CoGS card is a Raspberry Pi Pico 2 W module and a bus interface on one board. Every function of the card, from answering a slot read within 500 ns to terminating a TLS session, runs on the module's RP2350 microcontroller. This chapter describes how that work is divided and how data moves between the host and the network.
 
 ## Two processors, two jobs
 
 The RP2350 has two Cortex-M33 cores at 200 MHz. They do not share work.
 
-**Core 1** owns the Apple II bus. PIO state machines capture address and data on `/DEVSEL`, `/IOSEL`, and `/IOSTRB`. Core 1 serves register reads from bytes that are already staged, queues writes into a ring, and serves the `$Cn00` and `$C800` ROM windows from RAM copies. A 6502 or 65816 read cycle must be answered within about 500 ns of ENBL falling. Nothing on core 1 blocks, calls into flash, or waits on the network.
+**Core 1** owns the slot bus. PIO state machines capture address and data on `/DEVSEL`, `/IOSEL`, and `/IOSTRB`. Core 1 serves register reads from bytes that are already staged, queues writes into a ring, and serves the `$Cn00` and `$C800` ROM windows from RAM copies. A 6502 or 65816 read cycle must be answered within about 500 ns of ENBL falling. Nothing on core 1 blocks, calls into flash, or waits on the network.
 
 **Core 0** owns everything else. It parses frames from the host-to-card ring, dispatches commands, runs lwIP and mbedTLS, performs HTTP range GETs, maintains the disk cache, transcodes and streams audio, serves the CDA and tool blobs, and writes settings. A long TLS handshake or a flash program on core 0 must not be on the path that answers the next slot read.
 
-Slot RESET is a GPIO interrupt on core 1. Flash erase and program on core 0 take XIP off. The firmware defers a RESET edge that lands in that window and replays it when flash is done, so core 1 does not vector into unmapped flash.
+Slot RESET is a GPIO interrupt on core 1. Flash erase and program on core 0 take XIP off. The firmware defers a RESET edge during that window and replays it when flash is done, so core 1 does not vector into unmapped flash.
 
 ## Data paths
 
 The host sees sixteen registers at `$C0n0` through `$C0nF` (n is 8 plus the slot). Writes to DATA push the host-to-card ring. Reads from DATA or from the wide window at +B/+C pop the card-to-host ring. STATUS, RXLO/RXHI, and BULK are side-effect-free views of that ring. CONTROL pulses reset, flush, and `$C800` view changes. Chapter 2 is the map.
 
-Disk blocks take a longer path. A SmartPort READ becomes a frame. A miss fetches a window of blocks over HTTPS (or HTTP on a LAN share), lands them in an SRAM window and in the flash warm cache, then either pushes a 9-byte header plus 512 data bytes through the FIFO or maps the 512 bytes into a `$C800` view for an MVN. A hit skips the network. The slot ROM drains with BULK plus DATA, or with the block window.
+Disk blocks take a longer path. A SmartPort READ becomes a frame. A miss fetches a window of blocks over HTTPS (or HTTP on a LAN share), stores them in an SRAM window and in the flash warm cache, then either pushes a 9-byte header plus 512 data bytes through the FIFO or maps the 512 bytes into a `$C800` view for an MVN. A hit skips the network. The slot ROM drains with BULK plus DATA, or with the block window.
 
 Audio and pictures ride the same rings from **CoGS Config**. Tool 226 and Tool 219 are blobs the card injects into GS/OS. They are not files on the boot volume.
 
 ## Memory
 
-The module has 520 KB SRAM and 4 MB flash.
+The module has 520 KB SRAM and 4 MB flash. In the standard 1.55 build, static RAM use is 314,104 bytes against a build limit of 321,548 bytes. The difference, 7,444 bytes, is build headroom. Free heap at run time depends on the open connections and the work in progress.
 
-Flash holds the firmware image, wear-leveled settings (Wi-Fi, mounts, sources, clock prefs), four screenshots (Chapter 13), and the disk warm cache. The cache is 664 lines of 7 blocks in 4 KB sectors, about 2.3 MiB. The key includes the origin validator (ETag or Last-Modified when the server sends one, otherwise URL plus size). A same-size replace of a file with no validator can serve stale lines until the cache is wiped.
+The firmware uses 1,305,724 of its 1,310,720 bytes of flash. The 1,301,628-byte download fits the separate staging space available since firmware 1.32. A card on 1.31 or earlier needs 1.42 first. Install both updates on an Apple II before moving the card. The native Apple /// updater omits versions older than 1.55. The *Owner's Manual*, Chapter 13, covers the restart after each installation.
+
+Flash holds the firmware image, wear-leveled settings (Wi-Fi, mounts, sources, clock prefs), four screenshots (Chapter 13), and the disk warm cache. The cache area has 664 sectors of 4 KB each. A line holds seven blocks. Staging an update temporarily reserves part of that space. The key includes the origin validator (ETag or Last-Modified when the server sends one, otherwise URL plus size). A same-size replace of a file with no validator can serve stale lines until the cache is wiped.
 
 SRAM holds the two bus rings (4 KB host-to-card, 16 KB card-to-host), the four `$C800` views (driver body, CDA installer, config terminal, block window), TLS and HTTP buffers, and the rest of core 0's heap.
 
 ## What the host sees
 
-A slot device. Sixteen I/O registers, a SmartPort / ProDOS ROM, and a `$C800` window the card claims and releases the usual way (`$CFFF` releases, an IOSEL cycle claims). No host program is required to boot a disk or open the card menu.
+A slot device. Sixteen I/O registers, a SmartPort / ProDOS ROM, and a `$C800` window the card claims and releases the usual way (`$CFFF` releases, an IOSEL cycle claims). An Apple II needs no additional software to open the menu or boot a disk. The original Apple /// ROM needs a CoGS startup floppy. Rob Justice's SOSHDBoot ROM can start from the slot directly (Chapter 6).
 
 Optional GS/OS pieces are files on a boot volume: the CoGS CDev, the Status NDA, and the Marinetti link layer. **CoGS Config** is not a file. The card installs it after the Finder is up.
 
-Published clients (Marinetti link layer, IP65, cogslib) talk the frame protocol through the registers. They do not jump into slot ROM. Presence is ID `$A2`, VERSION not `$00`, STATUS not `$FF`. VERSION `$04` means the wide pop window at +B/+C exists.
+Published clients (Marinetti link layer, IP65, cogslib) talk the frame protocol through the registers. They do not jump into slot ROM. Presence is ID `$A2`, VERSION not `$00`, STATUS not `$FF`. VERSION `$04` or higher means the wide pop window at +B/+C exists.
 
 # The Bus Interface
 
-The card occupies one Apple II slot and responds in the three address regions the slot decodes. All host software talks to the card through sixteen I/O registers in the first of them. This chapter defines those registers bit by bit, the STATUS flags, the presence probe, and the rules a host must follow when reading them.
+The card occupies one expansion slot and responds in the three address regions the slot decodes. All host software talks to the card through sixteen I/O registers in the first of them. This chapter defines those registers bit by bit, the STATUS flags, the presence probe, and the rules a host must follow when reading them.
 
 ## Address regions
 
@@ -117,7 +122,7 @@ The slot hardware decodes three regions for the card, where *n* is the slot numb
 
 : Address regions
 
-Slot I/O cycles run at 1 MHz on every Apple II, including an accelerated IIGS, so register timing is identical on every host. The card answers a read within the bus deadline of about 500 ns from the fall of the select line. To meet that deadline every readable byte is staged before the host asks for it, which is why no register read has a slow side effect and why STATUS carries only flags that cost nothing to compute.
+Slot I/O cycles run at 1 MHz on every Apple II, including an accelerated IIGS. Use 1 MHz for Apple /// slot accesses (Chapter 8). The card answers a read within the bus deadline of about 500 ns from the fall of the select line. To meet that deadline every readable byte is staged before the host asks for it, which is why no register read has a slow side effect and why STATUS carries only flags that cost nothing to compute.
 
 In the examples that follow, `BASE` is `$C080 + n*16`. In 65816 code the natural form is `lda BASE+off,x` with X holding `n*16`, or a long absolute `lda $E0C080+n*16+off`.
 
@@ -131,7 +136,7 @@ In the examples that follow, `BASE` is `$C080 + n*16`. In 65816 code the natural
 | +3 | RXHI | R | High byte of the count, as latched by the last RXLO read. |
 | +4 | CONTROL / LINKQ | W / R | Write: pulse bits, see CONTROL below. Read (firmware 1.26): LINKQ, the number of inbound link frames queued for LINK_POLL, 0 to 255 saturating, 0 unless a poll-mode link is open. A pure load with no side effect; the link layer reads it from its Marinetti poll entry before issuing LINK_POLL. Older firmware returns open bus here. |
 | +5 | ID | R | Always `$A2`. |
-| +6 | VERSION | R | Register-map generation. Firmware 1.54 reads `$05`. |
+| +6 | VERSION | R | Register-map generation. Firmware 1.55 reads `$05`. |
 | +7 | BULK | R | `$FF` when 512 or more bytes are queued for the host, otherwise `$00`. |
 | +8 | CDA | R/W | Session flag used by the IIGS desk-accessory installer: `$A5` once the desk accessory has been queued this session. Write `$A5` to set, any other value to clear. Cleared by slot reset, by soft reset, and (firmware 1.31) when SP_SCAN shows GS/OS generating its drivers, a boot with no RESET on the bus. |
 | +9 | VOLIO | R | Wrapping 8-bit count of disk data operations (reads and writes, including cache hits). |
@@ -271,7 +276,7 @@ The reply space overlaps the event space for commands `$10` to `$1F`. CONNECT `$
 |:------------------------|:-------------|:------------------------------------------------------------|
 | Host to card | 2048 bytes | The parser rejects a longer header (see Errors below). One opcode, PRN_CH `$76`, has no length bytes: the opcode and one byte (Chapter 13, fw 1.52). |
 | Card to host, DATA event | 1024 bytes | So a 64 KB host can use a small fixed buffer. |
-| Card to host, other | No parser cap | The largest reply is STREAM_READ at 6 + 4096 bytes. The card-to-host FIFO is 16 KB. |
+| Card to host, other | No parser cap | STREAM_READ can return 6 + 4096 bytes. A stage 2 CDA_INSTALL reply exceeds the 16 KB FIFO. Drain it as it arrives. |
 
 : Payload limits
 
@@ -296,8 +301,10 @@ Host writes:
 Card replies:
 
 ```
-80 04 00  01 0D 04 FF         fw_major 1, fw_minor 13, proto $04, caps $FF
+80 04 00  01 37 05 FF         fw_major 1, fw_minor 55, proto $05, caps $FF
 ```
+
+The version bytes are binary. `$37` is 55 decimal. Protocol v0.5 is unchanged. Test the firmware version for Apple /// support, since earlier versions also report `$05`.
 
 ### Worked example: a command with a deferred reply
 
@@ -343,7 +350,7 @@ There is no timeout in the protocol. The card resolves every accepted command wi
 
 ## Capability discovery
 
-PING is the feature probe. Its reply carries the firmware major and minor, the protocol version (the same value VERSION reads, `$05` on firmware 1.54), and a caps byte:
+PING is the feature probe. Its reply carries the firmware major and minor, the protocol version (the same value VERSION reads, `$05` on firmware 1.55), and a caps byte:
 
 | Bit | Name | Covers |
 |:-----|:----------|:-------------------------------------------------|
@@ -449,7 +456,7 @@ Request: none.
 |:---|:---|:------------------------------------------|
 | 0 | 1 | fw_major |
 | 1 | 1 | fw_minor |
-| 2 | 1 | proto_ver, `$05` on firmware 1.54. Check for `$05` or later before using the card-state view. |
+| 2 | 1 | proto_ver, `$05` on firmware 1.55. Check for `$05` or later before using the card-state view. |
 | 3 | 1 | caps, the capability bitmap in Chapter 3 |
 
 : PING reply
@@ -477,7 +484,7 @@ Request: none. Reply: 4 bytes, Unix epoch seconds, UTC. Zero until the card has 
 
 ### LOCALTIME (`$0F`, reply `$8F`)
 
-Request: none.
+An empty request returns the original six-byte IIGS clock image. Firmware 1.55 also accepts one byte, ASCII `3` (`$33`), for SOS. Any other payload returns BAD_FRAME.
 
 | Offset | Size | Field |
 |:---|:---|:------------------------------------------|
@@ -489,6 +496,20 @@ Request: none.
 
 `secs` is UTC plus the timezone offset stored in the prefs blob plus 2 082 844 800, the 1904-to-1970 epoch difference, ready to store into the IIGS clock chip.
 
+For SOS send `0F 01 00 33`. The reply starts `8F 0A 00` followed by ten bytes in SOS PCLOCK order. The card converts its current UTC time using the shared offset without making a network request.
+
+| Offset | BCD value |
+|:---|:---|
+| 0 and 1 | Fractional seconds, both zero |
+| 2 to 4 | Seconds, minutes, hours (24-hour clock) |
+| 5 | Day of week, Sunday = 1 |
+| 6 and 7 | Day of month, month |
+| 8 and 9 | Two-digit year, century (`$20` for 2000 through 2099) |
+
+: LOCALTIME reply to the SOS request
+
+Test the century before using the time. A zero century tells the SOS kernel to fall back to its own clock. The reply is all zeros when SOS network time is disabled or unavailable, the offset is outside -720 to +840 minutes, or the local year is outside 2000 through 2099. The adapted kernel uses the result for GET_TIME and file timestamps. SET_TIME still addresses the native clock.
+
 ### PREFS_GET (`$06`, reply `$86`) and PREFS_SET (`$07`, reply `$87`)
 
 A 32-byte settings area the card persists in flash on behalf of host software.
@@ -497,7 +518,7 @@ PREFS_GET request: none. Reply: result, then the stored bytes (zero bytes when n
 
 PREFS_SET request: the whole blob, at most 32 bytes. Reply: result.
 
-The card interprets the first 15 bytes; host software may use bytes 15 to 31 freely.
+The first 15 bytes hold the base settings. Preserve any extension and its length when changing a setting. From firmware 1.55 the Apple /// clock option uses a tagged two-byte extension.
 
 | Byte | Field |
 |:---|:------------------------------------------|
@@ -510,6 +531,8 @@ The card interprets the first 15 bytes; host software may use bytes 15 to 31 fre
 | 7 to 14 | Graphic EQ band gains, dB plus 12, 60 Hz to 10 kHz |
 
 : Prefs blob layout
+
+With no extension, SOS network time defaults to on. For a 17-byte record, byte 15 = `$33` and byte 16 = 0 or 1 select off or on. The menu leaves other extensions alone and reports the clock preference unavailable. A recognized settings record with an unknown extension disables the SOS time response. The IIGS auto-sync byte is independent.
 
 Gain bytes are stored biased by 12 so that 12 is flat and 0 is a 12 dB cut. A host that grows an older blob must initialize new gain bytes to 12, not 0.
 
@@ -1015,7 +1038,7 @@ The card renders its own menus. The host is a 24 by 40 text screen and a keyboar
 | 3 | 1 | slot, optional: the card's slot, 1 to 7, for drive labels |
 | 4 | 1 | clock, optional: 0 no writable clock, 1 IIGS clock chip |
 | 5 | 1 | source, optional: 0 slot ROM, 1 the card-resident desk accessory |
-| 6 | 1 | machine, optional: the Apple II model the host identified, 0 unknown |
+| 6 | 1 | machine, optional: host model, 0 unknown, 1 through 6 Apple II family, 7 native Apple /// |
 | 7 | 1 | memory, optional: host memory in 256 KB units, 0 unknown |
 | 8 | 1 | screen, optional: what the desk accessory can send and what was showing (Chapter 13, fw 1.52) |
 
@@ -1039,7 +1062,7 @@ The card renders its own menus. The host is a 24 by 40 text screen and a keyboar
 
 : CONFIG request key codes
 
-Reply: flags, then 960 bytes of Apple II text screen codes (24 rows of 40, primary character set, inverse on the selected row).
+Reply: flags, then 960 screen codes in 24 rows of 40. The Apple II uses the primary character set with inverse video on the selected row. For machine 7, the card uses Apple /// screen codes (Chapter 7). The Apple /// menu shows two SOS drives regardless of the unit count. Its clock byte is zero. SOS reads LOCALTIME itself instead of asking the terminal to set a hardware clock.
 
 | Bit | Name | Meaning |
 |:-------|:---------|:---------------------------------------------------------------------|
@@ -1047,7 +1070,7 @@ Reply: flags, then 960 bytes of Apple II text screen codes (24 rows of 40, prima
 | 1 | POLL | Re-invoke with TICK without waiting for a key. |
 | 2 | BOOT | With QUIT: the quit was "boot now". With POLL and without QUIT: poll about once a second. |
 | 3 | SETCLK | Fetch LOCALTIME, write the system clock, report with CLKOK or CLKERR. |
-| 4 | HALT | A firmware update is committed and the card is about to restart. Stop all card I/O and stop executing card-served code. |
+| 4 | HALT | An update is staged and verified. The card restarts to install it. Stop all card I/O and stop executing card-served code. |
 | 5 | PLAY | The card opened a byte stream on the picked audio track; this screen is the player page. Run a local player and report with a PLAY code. Raised only for source 1. |
 | 6 | STEREO | With PLAY: the stream is planar stereo. Without PLAY: send the screen with PRN_SCR (Chapter 13, fw 1.52). |
 | 7 | LIVESRC | With PLAY: the source is live (radio), not seekable. |
@@ -1056,11 +1079,11 @@ Reply: flags, then 960 bytes of Apple II text screen codes (24 rows of 40, prima
 
 ### CDA_INSTALL (`$61`, reply `$E1`)
 
-Request: none or one selector byte. Selector 1 returns the position-independent stage-2 image of the card-resident desk accessory (15 135 bytes); no payload or selector 0 returns the stage-1 installer (831 bytes). The reply is preceded by a 3-byte preamble `C5 A5 3C` ahead of the normal header so a reader can find the frame start by scanning. Since 1.24 the frame is staged in a card buffer slot shared with the volume windows; if every slot is mid-fetch the card answers `E_BUSY` and the requester retries. Chapter 7 describes the installer.
+Request: none or one selector byte. No payload or selector 0 returns the 884-byte stage 1 installer. Selector 1 returns the position-independent stage 2 desk accessory (17,383 bytes in firmware 1.55). A three-byte preamble `C5 A5 3C` precedes the normal frame header. Stage 1 can return `E_BUSY` if a shared buffer isn't available. The card sends stage 2 from a prebuilt frame as the host drains the FIFO. Chapter 7 describes the installer.
 
 ### BOOT_PICK (`$66`, reply `$E6`)
 
-Request: unit. 0 or 1 selects the stored order; 2 to 8 serves that unit as drive 1 for this session (a swap of the mount table, not persisted). The slot ROM sends it once per boot with the digit held at power-on. Reply: flags; bit 0 asks the ROM to enter the config terminal, which opens on the boot chooser page.
+Request: unit. 0 or 1 selects the stored order; 2 to 8 serves that unit as drive 1 for this session (a swap of the mount table, not persisted). The Apple II slot boot path sends it before the first read. An Apple /// boot ROM can issue a block read first (Chapter 6). Reply: flags; bit 0 asks the ROM to enter the config terminal, which opens on the boot chooser page.
 
 # Event Reference
 
@@ -1207,7 +1230,7 @@ Interrupts are masked for every driver call except the wait for a block reply on
 
 ### Unit count
 
-The ROM presents eight units. In slot 3 it presents four: GS/OS does not run native multi-unit SmartPort through the shared slot 3 ROM space and falls back to the ProDOS two-drive plus phantom-slot path, which tops out at four units. The count is reported to the card in the CONFIG `units` byte so the card's drive pages clamp to match.
+On the Apple II the ROM presents eight units. In slot 3 it presents four: GS/OS does not run native multi-unit SmartPort through the shared slot 3 ROM space and falls back to the ProDOS two-drive plus phantom-slot path, which tops out at four units. The count is reported to the card in the CONFIG `units` byte so the card's drive pages clamp to match.
 
 ## Boot sequence
 
@@ -1221,13 +1244,29 @@ The `$Cn00` page is also the boot entry. When the Apple II selects the slot at p
 
 A ProDOS boot block then pulls the rest of the operating system through the `$CnFF` driver entry. A disk image whose block 0 bypasses the block device (a copy-protected or custom loader that drives floppy hardware directly) reads block 0 and never returns; such images do not boot from the card.
 
+## Apple /// startup
+
+The standard card uses the same firmware in both machines. The menu overlay recognizes native Apple /// mode by `$D7` at `$FBB3` and `$F4` at `$FFFD` in the motherboard ROM. It reports machine 7 in CONFIG. That's a ROM check, not a hardware ID. The slot driver body is 2,023 bytes in 1.55. The separate config overlay is 1,703 bytes.
+
+**Original ROM.** Leave the [CoGS startup floppy](https://a2cogs.com/iii/#boot) in the internal drive. Its loader scans slots 4 down to 1 for the block entry and the CoGS signature. It reads D1 block 1 into `$A200`. Holding Solid Apple or failing the first read transfers control to `$Cn00`. With the internal drive empty the ROM can display `RETRY`.
+
+**SOSHDBoot ROM.** Rob Justice's ROM can issue VOL_READ before BOOT_PICK. Holding Space at startup makes the ROM request D2 block 0. The card recognizes a five-byte VOL_READ for block 0 on handle 0 or 1 as the first command after reset or a machine 7 CONFIG exchange. For D2 it supplies a starter block beginning `6C 18 00` (`JMP ($0018)`), which returns to the slot entry. For D1 the card tries the disk first. If it can't start the read, it supplies the starter block. Once the slot's own BOOT_PICK runs, the driver must see read errors so it can wait for the link.
+
+The first-command test is distinct from the menu ROM check. Another controller that starts with the same bare D2 read can also see the starter block. A normal Apple II slot boot sends BOOT_PICK first. On the Apple ///, leaving the menu restarts through the motherboard reset vector. A bus RESET isn't required for that return.
+
+### SOS volumes
+
+The CoGS SOS images use the block entry on the card. D1 is `.PROFILE` and D2 is `.PB2`. The SOS names `.D1` and `.D2` refer to floppies. The catalog supplies hard disk images prepared for SOS. An archived application floppy by itself isn't a startup image for this driver.
+
+On a read-only volume, ProDOS STATUS can return carry set with A = `$2B` and the block count in X and Y. The adapted ProBlock3 driver preserves the count and accepts this result for STATUS only. A write still fails. Use a writable Image Manager disk for data or a writable startup copy if the program saves to D1.
+
 ## Block fetch and caching
 
 A VOL_READ that misses every cache costs one HTTP range request. Three mechanisms keep most reads off the network.
 
 **Read-ahead window.** A miss fetches 32 blocks (16 KB) starting at the requested block in one ranged GET, and the following sequential reads are served from that window. The window is allocated at the first fetch and freed on close. Windows come from a pool of five fixed buffers shared with the audio stream (two while a stream plays), the boot manifest prefetch (one) and the link layer's poll-mode inbound queue (one while a LINK_OPEN is active). When a mount needs a window and the pool is full, the least recently used idle window is flushed to the flash cache and released, and that mount refetches on its next miss. A window with a fetch on the wire is never taken; if every window is on the wire the read answers BUSY, which the ROM reports as `$27`. Before firmware 1.41 the eviction ran only against a fixed count of two windows, so a mount made while a stream played with a link open found no buffer and GS/OS reported it could not read the disk. To a host that does not redirect, the connection is kept alive and parked between windows, so one TLS handshake serves a whole boot. A redirecting host (a CDN front) is reconnected per window because the target can change.
 
-**Flash warm cache.** Every block fetched is also written into a persistent cache in the card's flash: 664 lines of 7 blocks (3584 bytes) in 4 KB sectors, about 2.3 MiB. A line is keyed by a hash of the URL and a content tag (the origin's ETag or Last-Modified header when it sends one, otherwise the file size). A changed image fails the tag and is refetched; a same-size replacement with no validator can serve stale lines until the cache is wiped from the card menu. The cache is read-only with respect to the network: volume writes never land in it, so flash erase count grows only with new blocks seen. Every sector is self-describing and the directory is rebuilt by scanning at power-on. A cold boot from an image whose working set is cached completes with no network reads.
+**Flash warm cache.** Every block fetched is also written into a persistent cache in the card's flash: 664 sectors of 4 KB, with seven blocks (3,584 bytes) per cache line. Staging an update reduces the space available for cached blocks. A line is keyed by a hash of the URL and a content tag (the origin's ETag or Last-Modified header when it sends one, otherwise the file size). A changed image fails the tag and is refetched; a same-size replacement with no validator can serve stale lines until the cache is wiped from the card menu. The cache is read-only with respect to the network: volume writes never land in it, so flash erase count grows only with new blocks seen. Every sector is self-describing and the directory is rebuilt by scanning at power-on. A cold boot from an image whose working set is cached completes with no network reads.
 
 **Boot manifest.** The card records which cache lines a boot touches, as a short list of line ranges per image, and on the next cold boot of the same image streams those ranges into the flash cache ahead of the host's requests. A wrong or stale manifest costs bandwidth, never correctness. The card stores six manifests. From firmware 1.51 each carries credits, one for every finished boot of its image up to 8, and a new image takes the place of the manifest with the fewest, so disks booted once replace each other and not the image that is booted every day. The lines of an image that has a manifest also stay in the second level of the cache while a volume without one is mounted.
 
@@ -1263,11 +1302,15 @@ Every wait in the ROM that could block is bounded. A missing reply is an I/O err
 
 The card keeps one URL per unit in flash. Unit 1 is the boot volume and is the same entry VOL_URL_SET and VOL_URL_GET address; units 2 to 8 are set with VOL_MOUNT_SET. An empty entry is an unconfigured unit.
 
+Switching machines doesn't switch tables. The Apple /// menu uses the first two entries and leaves the others saved. Force the menu after moving the card and choose a compatible D1. The Apple II key is M. Use Solid Apple with the startup floppy or Space with SOSHDBoot on the Apple ///.
+
+For an Apple /// collection the catalog can name the same disk as `disk.po` or `disk~program.po`. The duplicate check also compares the URL through the disk stem for these direct `.po` paths under `/iii/` or `/disks/iii/`. Two startup choices on one disk can't occupy separate units.
+
 Two rules keep GS/OS from meeting two copies of one volume. The same URL is refused on a second unit by VOL_URL_SET and VOL_MOUNT_SET. From firmware 1.41 the card also learns each unit's ProDOS volume name from block 2 as the unit comes up (on the manifest prefetch that follows the mount probe, ahead of the host's own reads), and a unit whose name is already on another open unit is held empty for the session: STATUS reports it offline, reads answer VOL_NOMOUNT, and the stored URL is kept. A remount of that unit or a boot clears the hold, and the stored URL persists, so after a reboot the unit mounted first wins. This is what the same image reached by two URLs (a share and a2cogs) got through before, putting up GS/OS's "There are two disks named" dialog. The card's own menu reports a held unit and which unit has the name; a host program that mounts by URL sees only the offline unit.
 
 ## The recent-disk list
 
-Twelve last-used volume URLs, newest first. Browse hub R (under Featured) and Disk Drives R read the same list. Every successful VOL_URL_SET or VOL_MOUNT_SET writes it, and so does Browse Return or a digit mount. There is no opcode for the list.
+Recent holds up to twelve volume URLs, newest first. Recent and Favorites share their limits between machines. Firmware 1.55 shows paths beginning with `/iii/` or `/disks/iii/` on the Apple /// and excludes them on the Apple II. Clearing a list from Browse removes only the visible rows. For an Apple /// share shortcut, the URL must also start with the saved disk share base, including the port and path. Browse hub R (under Featured) and Disk Drives R read the same list. Every successful VOL_URL_SET or VOL_MOUNT_SET writes it, and so does Browse Return or a digit mount. There is no opcode for the list.
 
 Each row holds a display name, the URL, a boot flag (the B mark), a source (a2cogs or a typed URL, Your source, or from firmware 1.42 the local catalog), and a bundle tag: none, TR (Total Replay), MC (a MECC volume), or HD (any other collection image), firmware 1.26. Browse `recent_remember_ex` stores the catalog title, the flags and the tag it painted. The opcode path (`recent_remember`) stores the URL with boot set, ys clear and no tag, except a URL whose path looks like Total Replay is tagged TR and a MECC volume filename is tagged MC; nothing infers HD from a URL, an HD row is only ever a child row Browse remembered as one. A second remember of the same URL with no title keeps the stored name, flags and tag and moves the row to the front.
 
@@ -1373,7 +1416,11 @@ The driver body keeps 7-byte entry pads at `$C800` (CONFIG_RUN) and `$C807` (CLK
 
 ## The config terminal
 
-The card renders its menus and the Apple II is a display and keyboard. The host loop is about 200 bytes: send CONFIG with a key byte, read the 961-byte reply, copy 960 screen codes to the text page, wait for a key or, when the reply's POLL flag is set, send TICK again. Every face that shows the card menu (the slot ROM at boot, the card-resident desk accessory, the disk-based Config Console, the 8-bit console) is this loop. The request's optional bytes tell the card what the host can do (unit count, lowercase, slot, clock, entry source), and the reply flags ask the host for the few actions only it can perform: write the system clock, run a local audio player, stop touching the card before a firmware restart.
+The card renders its menus. The host supplies the display and keyboard. The loop is the same on both computers: send CONFIG with a key byte, read the 961-byte reply, copy 960 screen codes to the text page, wait for a key or, when the reply's POLL flag is set, send TICK again. Every face that shows the card menu (the slot ROM at boot, the card-resident desk accessory, the disk-based Config Console, the 8-bit console) is this loop. The request's optional bytes tell the card what the host can do (unit count, lowercase, slot, clock, entry source), and the reply flags ask the host for the few actions only it can perform: write the system clock, run a local audio player, stop touching the card before a firmware restart.
+
+On the Apple ///, normal video uses ASCII with bit 7 set and inverse video uses the bare character. The ROM overlay supplies lowercase glyphs for editable fields. Column 2 (counting from zero) can contain `$01` for normal keyboard case or `$02` for swapped case. The overlay replaces that marker with `abc` or `ABC` as Shift and Alpha Lock change. Control-L changes the mode. Menu shortcuts still work in either case.
+
+For a firmware update, the HALT reply means the download has been checked. The slot terminal executes a loop in host RAM at `$0300` so it won't fetch instructions from the restarting card. The screen can't report the end of installation. Wait at least 15 seconds and until the LED stops flickering, then power the computer off and back on.
 
 ## The desk accessory installer
 
@@ -1392,7 +1439,7 @@ Once the gate holds, stage 1 latches "dispatched" in the text-page screen hole `
 
 ### Stage 1: the overlay
 
-Stage 1 is 831 bytes served in the installer view. It is never copied to RAM; the card serves it in place, and the only RAM it touches is the caller's stack. Its Scheduler task, entered at `$C803`:
+Stage 1 is 884 bytes served in the installer view. It is never copied to RAM; the card serves it in place, and the only RAM it touches is the caller's stack. Its Scheduler task, entered at `$C803`:
 
 1. Obtains a memory ID of the desk accessory class (`$5000`) with GetNewID. Desk accessory class IDs survive application shutdown; an application ID would be purged with the application.
 2. Allocates a locked, fixed handle that may not cross a bank, of the stage 2 size.
@@ -1402,7 +1449,7 @@ Stage 1 is 831 bytes served in the installer view. It is never copied to RAM; th
 
 ### Stage 2: the resident image
 
-Stage 2 is 15 135 bytes, assembled at origin 0 and position-independent: internal calls use PER and BRL, and data references go through a base computed at run time. It stays in its locked handle for the life of the desk accessory.
+Stage 2 is 17,383 bytes, assembled at origin 0 and position-independent: internal calls use PER and BRL, and data references go through a base computed at run time. It stays in its locked handle for the life of the desk accessory.
 
 | Offset | Field |
 |:---|:------------------------------------------|
@@ -1478,7 +1525,7 @@ A slot I/O cycle runs at the 1 MHz bus rate on every Apple II. The select line f
 
 The card meets this with state machines that capture the address and drive a pre-staged byte with no software in the path. Every readable register value is computed before the cycle that reads it: STATUS is maintained as the FIFO heads and tails move, RXLO/RXHI are snapshots, and the byte DATA will return next is already latched. The consequences for the register design are that no register read can run code, take a lock, or wait, and that STATUS carries only flags that cost nothing to keep current. A host cannot cause a bus timeout by reading any register at any rate, including 512 back-to-back DATA pops.
 
-An accelerated IIGS still runs slot I/O cycles at 1 MHz. Register timing is identical on every host; only the instruction time between register accesses changes.
+An accelerated IIGS still runs slot I/O cycles at 1 MHz. The Apple /// can run at 2 MHz. Select 1 MHz for card I/O and restore the caller's environment afterward. The SOS clock and printer drivers use 1 MHz. Firmware 1.55 runs on a physical Apple ///, but the electrical margin at either rate hasn't been measured there.
 
 ## Indexed-store dead cycles
 
@@ -1496,7 +1543,7 @@ Every 6502-family processor performs a read of the target address in the cycle b
 
 When the index does not cross a page, the cycle 4 address is the target address itself, and the register base `$C080 + n*16` never crosses a page for any slot. On DATA that read is a pop from the card-to-host FIFO whose data the processor discards. Uncompensated, every command byte a host sent with `sta DATA,x` would pop one byte of whatever reply or event the card had already queued, and the next frame parse would fail. Processors that keep the dummy cycle internal (some accelerator cores) do not show the effect, and an emulator that does not model dummy cycles does not either, so code with this fault can pass on both and fail on a stock machine.
 
-The card compensates on the write path, which has none of the read path's deadline pressure: when a DATA write arrives within 2 µs of a DATA read, the read was the store's own dead cycle, and the card restores the popped byte to the head of the FIFO (or, if the FIFO was empty, cancels the underrun count). The dummy cycle is about 1 µs before the write; a genuine read-then-write of DATA by host code takes at least 5 µs at the bus rate, so the window cannot misfire on legitimate traffic. `sta DATA,x` is therefore a correct way to write a command byte on every host, and is what the slot ROM uses.
+The card compensates on the write path, which has none of the read path's deadline pressure: when a DATA write arrives within 2 µs of a DATA read, the read was the store's own dead cycle, and the card restores the popped byte to the head of the FIFO (or, if the FIFO was empty, cancels the underrun count). The dummy cycle is about 1 µs before the write; a genuine read-then-write of DATA by host code takes at least 5 µs at the bus rate, so the window cannot misfire on legitimate traffic. `sta DATA,x` is therefore a supported way to write a command byte on the Apple II, and is what the slot ROM uses.
 
 The compensation restores exactly one byte per store. Read-modify-write instructions on DATA (`inc abs,X`, `asl abs,X`) read the target twice and are not covered, and have no use on a FIFO register. The wide-window registers at +B and +C ignore writes and their reads are guarded (below), so an indexed store aimed at them, including the spill of a 16-bit store to SYNC, is harmless.
 
@@ -1698,7 +1745,7 @@ burst:  lda     BULK,x
         rts
 ```
 
-**Wide.** On a 65816 with VERSION `$04`, a 16-bit accumulator read of `$C08B + n*16` pops two bytes per instruction. Read RXLO then RXHI for the count, clamp to what the frame still owes, pop count AND `$FFFE` bytes as words, and take an odd trailing byte through DATA.
+**Wide.** On a 65816 with VERSION `$04` or later, a 16-bit accumulator read of `$C08B + n*16` pops two bytes per instruction. Read RXLO then RXHI for the count, clamp to what the frame still owes, pop count AND `$FFFE` bytes as words, and take an odd trailing byte through DATA.
 
 ```asm
 ; entry: 16-bit A, 8-bit X/Y, X = slot*16, ptr -> buffer,
@@ -1802,6 +1849,12 @@ cogs_vol_mount_set(&card, 3, "https://a2cogs.com/disks/x.2mg", &result);
 ```
 
 The change applies at once. The card raises the unit's disk-switched flag and GS/OS remounts drive 3 on the running desktop. An empty URL clears the unit.
+
+## Native Apple /// programs
+
+Use the slot already identified for `.PROFILE` when the SOS driver provides it. Preserve the caller's environment and use 1 MHz slot accesses. Don't issue disk calls in the middle of a FIFO exchange. An SOS kernel with network time can also use that FIFO for GET_TIME and file timestamps.
+
+PING must report firmware 1.55 or later for the SOS clock format. The protocol byte alone doesn't distinguish it. Check for a ten-byte `$8F` response to `0F 01 00 33` and fall back if the century is zero. See Chapter 4 for the layout and Chapter 13 for the SOS printer driver. The Apple II cc65 example below assumes Apple II memory mapping.
 
 ## An 8-bit host in cc65
 
@@ -2147,8 +2200,8 @@ The CoGS card is a four-layer board carrying a socketed Raspberry Pi Pico 2 W mo
                 |                    |
              SPI0                  USB
                 |                    |
-          W5500 MAC/PHY         micro-USB (UF2 flash,
-          25 MHz crystal         serial console)
+          W5500 MAC/PHY         micro-USB
+          25 MHz crystal         serial console
                 |
         HR911105A RJ45 magjack
         LINK / ACT LEDs
@@ -2216,6 +2269,10 @@ The production board is revision 3.2. Every revision reproduces the same bus int
 # The Emulator
 
 A software model of the card exists as a MAME slot device and is used to test the card's own software in an emulated Apple II. The same device is built into a CoGS-enabled copy of the Ample front end on macOS. The model is not distributed, because it runs the firmware's own sources. To test a program without a card, use the fixed replies in the CoGS SDK (Chapter 9). This chapter describes what the model implements, how it differs from the card, how the Ample build is put together, and how it is scripted for the automated tests.
+
+## Apple /// checks
+
+The Apple /// tests used the slot ROM and menu overlay with host builds of the card handlers. They covered Apple's ROM with the CoGS floppy in slots 1 to 4 and a separate SOSHDBoot configuration. The print tests used simulated printer discovery and a local IPP receiver. They checked the received pages, not paper output. The model doesn't run the RP2350 firmware image or measure physical bus timing. The slot numbers and host setup below describe the Apple II.
 
 ## What the model implements
 
@@ -2369,12 +2426,21 @@ GS/OS programs print through the Print Manager and the `CoGS.Card` port driver. 
 
 | Host | Path |
 |:------------------------|:------------------------------------------------------------|
+| Apple /// with SOS | The CoGS `.PRINTER` driver checks PRN_STAT and sends text with PRN_CH |
 | ProDOS 8 program | A Super Serial Card slot page sends each character from `$Cn00` or the Pascal write entry as PRN_CH |
 | GS/OS with ImageWriter | `CoGS.Card` sends ImageWriter II codes as PRN_CH |
 | GS/OS with CoGS Native, LaserWriter or Harmonie | `CoGS.Card` checks PRN_STAT and sends the job with PRN_LJ |
 | The card's desk accessory | Sends the screen itself as PRN_SCR. The card draws it |
 
 : Host printing paths
+
+## SOS text printing
+
+Firmware 1.55 shares the printer setting across computers. On the Apple ///, **R** opens Printing. **F** discovers AirPrint printers and **S** accepts an IPv4 address. **T** sends a test page directly from the card. It doesn't test an SOS driver. If the saved paper is DJ/LQ Legal, SOS uses Auto without changing the saved choice.
+
+The [SOS printing preview](https://a2cogs.com/iii/#printing) uses Apple Writer and Business BASIC test disks that include a CoGS `.PRINTER` module in `SOS.DRIVER`. The ordinary catalog copies don't. The module uses the `.PROFILE` slot found by ProBlock3 in the matching kernel. It doesn't install a printer page in the slot or claim the slot a second time. Don't append the module to an unrelated driver file.
+
+OPEN checks for the card and requests PRN_STAT (`$38`). Bits 0 and 1 must both be set. Missing setup returns SOS error `$38` (device not connected) at OPEN, so a disk can boot without a printer. WRITE clears bit 7 of each byte and sends each character with PRN_CH (`$76`). The driver accepts SOS NEWLINE for BASIC. CLOSE sends a form feed for a partial sheet. A transmit failure returns SOS `$27`. A successful call confirms neither physical output nor printer status. This driver is for text only.
 
 ## The printer page
 
@@ -2412,7 +2478,7 @@ Request: no payload. Reply: err, flags, then the printer's name, 0 to 31 charact
 | Bit | Meaning |
 |:-------|:---------------------------------------------------------------------|
 | 0 | A printer is picked |
-| 1 | Printing is ON for a ProDOS 8 boot |
+| 1 | Printing is ON. Also checked by the SOS driver at OPEN |
 | 2 | A job, a screen or a test page is under way |
 | 3 | LaserJet III |
 | 4 | DeskJet 560C |
@@ -2711,6 +2777,8 @@ The file size comes from the `Content-Range` total of the probe response. The 2I
 
 The origin must support HTTP range requests and answer a ranged GET with 206. The probe requests the first 64 bytes; a 200 response is accepted for the probe (the connection is closed after the header) but a block read answered with 200 fails, since the response would be the whole file. Redirects are followed and the final URL is cached for the life of the mount so later block fetches skip the redirect chain.
 
+The Apple /// `cogs-iii.dsk` is a startup floppy for the internal drive. It isn't a network volume. The SOS disk selected on CoGS D1 is a separate block image.
+
 ## Audio and picture file formats
 
 | Kind | Format | Notes |
@@ -2744,6 +2812,12 @@ A disk source is a base URL ending in `/`. The card appends fixed file names to 
 | `{base}search?q=…&p=N[&i=a|s|p][&cat=…][&host=8|gs][&m=N]` | Search, one page of results |
 
 : Catalog requests
+
+### Apple /// catalog
+
+For machine 7, the catalog base is `https://disks.a2cogs.com/iii/`. The category letters include `B` for Business and `P` for Programming. The hub's `programs` count excludes collection menus. A-Z includes the menus. A program URL can select a startup view of a collection disk (Chapter 6). A `writesD1` warning means the program can save to its startup disk. Its absence doesn't guarantee that D2 will be enough.
+
+The disk share still uses the root URL saved on the card. Image Manager owners put SOS volumes in the `iii` folder there. The Apple /// menu doesn't offer the Apple II local catalog. Disk Source edits or clears the disk share without changing the other three sources. The Apple II category and compatibility filters below apply to the Apple II catalog.
 
 ### Page shape
 
@@ -2831,7 +2905,7 @@ GET {base}cogs-your-hub.json?i=p      pictures
 | `i` | Index: absent for disks, `a` audio, `s` stations, `p` pictures. |
 | `cat` | Category letter (a2cogs) or opaque path (share). |
 | `host` | `8` or `gs`, filters disks by `host`. |
-| `m` | Machine code 1 to 6 (1 a ][, 2 a ][+, 3 a //e, 4 an enhanced //e, 5 a //c, 6 a IIGS). Leaves out disk entries whose `need` is above it. Firmware 1.51. |
+| `m` | Apple II machine code 1 to 6 (1 a ][, 2 a ][+, 3 a //e, 4 an enhanced //e, 5 a //c, 6 a IIGS). Leaves out disk entries whose `need` is above it. Firmware 1.51. Code 7 identifies a separate Apple /// catalog in 1.55. |
 | `week` | Picture-of-the-week number, with `i=p&cat=M`. |
 
 : Search parameters
@@ -2985,6 +3059,9 @@ Slot ROM
 SmartPort
 :   Apple's block device protocol for slot cards. The card presents its drives through SmartPort and the ProDOS block entry points.
 
+SOS
+:   The Apple /// operating system. Its CoGS hard disks are `.PROFILE` and `.PB2`.
+
 Source
 :   A base URL the Browse pages read catalogs from: the a2cogs catalog, a share, or any HTTP server holding the catalog files.
 
@@ -2996,9 +3073,6 @@ Stream
 
 Tool set
 :   A numbered library of routines in the Apple IIGS Toolbox. The card supplies tool sets 219 and 226.
-
-UF2
-:   The file format the RP2350 bootloader accepts over USB. Firmware releases ship as `cogs-<version>.uf2`.
 
 Unit
 :   One of the eight SmartPort units the card presents, numbered 1 to 8. Unit N maps to mount handle N minus 1.
@@ -3039,6 +3113,10 @@ CoGS is designed and developed by Rob Perissi and built on the open A2Pico hardw
 
 : Firmware components
 
+## Apple /// startup
+
+Rob Justice's SOSHDBoot supplies the hard disk startup code used by the CoGS startup floppy and the adapted SOS disks. The replacement motherboard ROM is optional. See [Apple /// startup options](https://a2cogs.com/iii/#boot).
+
 ## Catalog content
 
 Disk images in the a2cogs.com catalog are mirrored from public archives and identified by source on every entry. The IIGS titles come from the What is the Apple IIGS? collection (whatisthe2gs.com); the 8-bit arcade titles are streamed from Total Replay by 4am (github.com/a2-4am/4cade). Audio tracks carry their attributions in the audio catalog. Pictures of the week are credited to their artists in the picture catalog.
@@ -3059,4 +3137,4 @@ MAME and the Ample front end by Kelvin Sherlock host the emulator device. ORCA/C
 
 ## Trademarks
 
-Apple, Apple II, Apple IIGS, GS/OS, ProDOS, and Finder are trademarks of Apple Inc. Raspberry Pi is a trademark of Raspberry Pi Ltd. Other names are the property of their owners.
+Apple, Apple II, Apple IIGS, Apple ///, GS/OS, ProDOS, and Finder are trademarks of Apple Inc. Raspberry Pi is a trademark of Raspberry Pi Ltd. Other names are the property of their owners.

@@ -1,19 +1,19 @@
 # CoGS Owner's Manual
 
-*Installing and using the CoGS card in an Apple II.*
+*Using the CoGS card in an Apple II or Apple ///.*
 
-Describes firmware 1.54 (12/22/2026). Manual revision 51, built 2026-12-22.
+Describes firmware 1.55 (12/25/2026). Manual revision 52, built 2026-12-25.
 
 This is the complete book as one Markdown file, the same text as the HTML and PDF editions at https://a2cogs.com/docs/ (`owners.html`, and the PDF linked there). It exists for people who want to feed the book to an AI assistant or keep it beside their own code; `https://a2cogs.com/llms.txt` indexes this and the other CoGS documents. Bug reports, technical questions and corrections to info@a2cogs.com.
 
 ---
 # About This Manual
-This manual describes the CoGS card running firmware 1.54 (12/22/2026). It covers installing the card in an Apple II, joining a network, booting and browsing disk images, playing audio, viewing pictures, using the card from GS/OS, browsing the web, chatting with other owners, printing, keeping the firmware current, and solving problems.
+This manual describes the CoGS card running firmware 1.55 (12/25/2026). For the Apple II, start with Chapters 1 and 2. For the Apple ///, read the precautions in Chapter 1 and follow Chapter 18.
 
 It is written for anyone who owns a CoGS card. No programming knowledge is needed. Programmers who want the register map, the protocol, and the firmware internals should read the companion book, the *CoGS Technical Reference*.
 
 ## How this manual is organized
-Chapter 1, *Read This First*, is two pages on what the card is and what you need. Chapter 2, *Quick Start*, gets a card from the box to a running disk image. The chapters after that cover one part of the card each, in the order you are likely to meet them. *Troubleshooting* and *Specifications* come after those. Chapter 16 covers CoGS for MegaFlash on a IIc or IIc Plus. Chapter 17 covers printing and screenshots.
+Chapters 1 through 5 cover installation and network disks on the Apple II. The IIGS chapters also cover audio and pictures. See Chapter 13 before updating the card. Chapter 16 covers the separate MegaFlash product for the IIc and IIc Plus. Chapter 17 covers printing and screenshots. Chapter 18 explains how to start SOS on the Apple ///.
 
 ## Conventions
 Keys you press are written as they appear on the keyboard: Return, Esc, the arrow keys, and combinations such as Ctrl-OpenApple-Esc. Menu items, buttons, and screen names are in **bold**. Text you type, file names, and anything the screen shows verbatim are in `monospace`.
@@ -56,14 +56,15 @@ Keys you press are written as they appear on the keyboard: Return, Esc, the arro
 | 47 | 1.51 | Make Pictures Disk in Image Manager 1.12 and ACIM 0.6 writes a folder's converted pictures to a ProDOS disk image as standard super hi-res files (Chapter 10). The scanned pictures can be downloaded from a2cogs.com/catalog, one picture or a week as a disk (Chapter 7). |
 | 48 | 1.52 | Printing to an AirPrint printer on your network and screenshots kept on the card have their own chapter (Chapter 17). It covers picking a printer, the settings, printing from a ProDOS 8 disk and from GS/OS, and the card's screenshot web page. The main menu has two new rows, R Printing and S Screenshot (Chapter 4). The CoGS boot disks and the util kit have the printing files (Chapter 9). |
 | 49 | 1.53 | Paper is a new setting on the Printing page, for a printer that names the wrong paper, and A4 paper has its own section in Chapter 17: a GS/OS page set to A4 Letter runs the length of the sheet, and a ProDOS 8 page stays 66 lines. The test page's last line names the sheet. Specifications names A4 as a page the card makes. |
-| 50 | 1.53 | The two-step update from 1.31 or older names the current firmware, and USB recovery files come from info@a2cogs.com (Chapter 13). The credits say what the CoGS SDK is and how it is licensed (Appendix A). |
+| 50 | 1.53 | The two-step update from 1.31 or older names the current firmware (Chapter 13). The credits say what the CoGS SDK is and how it is licensed (Appendix A). |
 | 51 | 1.54 | Five more GS/OS printer drivers, installation from the CoGS Util Kit and paper choices (Chapters 14, 15 and 17). Saving to a share, Last Session and ProDOS 8 startup on an Apple //e (Chapters 5 and 14). Long podcast names (Chapter 6), repeating a slideshow (Chapter 7) and Wikipedia (Chapter 11). |
+| 52 | 1.55 | Apple /// startup, choosing SOS disks and saving work (Chapters 1 to 5, 10 and 18). CoGS Web for SOS (Chapter 11), updating before moving the card (Chapters 13 to 15) and SOS text printing (Chapter 17). |
 
 : Manual revisions
 
 # Read This First
 
-The CoGS card is a network card and a co-processor for the Apple II family. It plugs into any slot of an Apple ][+, Apple //e, or Apple IIGS, connects to your network over Wi-Fi or a wired Ethernet cable, and gives the computer three things it did not have before.
+CoGS is a network card and co-processor for the Apple II and Apple ///. Firmware 1.55 recognizes the computer at startup. For an Apple ///, see Chapter 18 before moving the card.
 
 **A disk library on the network.** The card appears to the Apple II as an ordinary disk drive. The disk it serves is a disk image file fetched over the network, one block at a time, from the a2cogs.com catalog of about 2,400 boot-tested titles or from a folder you share from your own computer. Your Apple II boots from it the way it boots from a floppy or hard disk. Nothing is installed on the Apple II and no storage card is needed.
 
@@ -71,29 +72,30 @@ The CoGS card is a network card and a co-processor for the Apple II family. It p
 
 **Audio and pictures on the IIGS.** On an Apple IIGS the card also plays music and internet radio through the Ensoniq sound chip and shows box art and title screens in Super Hi-Res, HGR, and double hi-res, all served from the network. This part is IIGS only, and it runs from the **CoGS Config** desk accessory once GS/OS is at the Finder. The startup menu and the 8-bit machines have disks and networking, not audio or pictures.
 
-The card's own screens live in the card. You do not install a program on a boot disk before you can use disks, Wi-Fi, or the card menu. On a IIGS the card also puts a desk accessory named **CoGS Config** on the machine after GS/OS reaches the Finder. Chapter 9 covers the optional Control Panel files and Marinetti.
+On the Apple II, the card supplies the menu at startup. You do not install a program on a boot disk before you can use disks, Wi-Fi, or the card menu. On a IIGS the card also puts a desk accessory named **CoGS Config** on the machine after GS/OS reaches the Finder. Chapter 9 covers the optional Control Panel files and Marinetti.
 
 ![The CoGS card](https://a2cogs.com/docs/img/cogs-card-v32-production.jpg){width=75%}
 
 ## The card
 
-The board is a single slot card. The edge connector goes into the slot. The Raspberry Pi Pico 2 W sits on the card and is the processor and the Wi-Fi radio. The Ethernet jack is on the front edge, the end toward the keyboard. The large arrow printed on the card points at that edge; the small picture next to it is a keyboard, not a row of ports. The Pico's USB connector is used only when you update the firmware from a computer. Do not press on the Pico or on the small parts around it.
+The board is a single slot card. The edge connector goes into the slot. The Raspberry Pi Pico 2 W sits on the card and is the processor and the Wi-Fi radio. The Ethernet jack is on the front edge, the end toward the keyboard. The large arrow printed on the card points at that edge; the small picture next to it is a keyboard, not a row of ports. Do not press on the Pico or on the small parts around it.
 
 ## What you need
 
-- An Apple ][+, Apple //e, or Apple IIGS with a free slot. On a IIGS, any slot from 1 to 7 works. Slot 7 is a good default because nothing built into the IIGS uses it. Slot 3 works, but the card then presents four drives instead of eight. If an A2FPGA HDMI card is in the machine, use slot 5 (Chapter 3 explains why).
+- An Apple /// with a free slot (1 through 4) and the CoGS startup floppy for Apple's ROM, or Rob Justice's SOSHDBoot ROM (Chapter 18).
+- For Apple II use, an Apple ][+, Apple //e, or Apple IIGS with a free slot. On a IIGS, any slot from 1 to 7 works. Slot 7 is a good default because nothing built into the IIGS uses it. Slot 3 works, but the card then presents four drives instead of eight. If an A2FPGA HDMI card is in the machine, use slot 5 (Chapter 3 explains why).
 - On a IIGS, enough memory for what you plan to run. The card menu and every 8-bit disk (Total Replay and the MECC volumes among them) run on any IIGS, however little memory it has. A disk that starts GS/OS needs at least 1 MB, and the audio player needs 2 MB or more. A ROM 3 has a little over 1 MB built in. A ROM 01 has 256K built in and gets the rest from a memory card. Chapter 5 lists what each kind of disk needs.
 - A Wi-Fi network on 2.4 GHz, or a wired Ethernet connection with a spare cable. The card supports both. When both are up, the card uses Ethernet. Wi-Fi joins WPA2 and WPA2/WPA3 mixed networks. A WPA3-only network will not join.
 - The name and password of your Wi-Fi network, if you are using Wi-Fi.
 
-You do not need a boot disk, a storage card, an SD card, or a second computer.
+An Apple II can start directly from the card without a boot disk. Neither computer needs an SD card.
 
 ## What is in the box
 
 - The CoGS card, already assembled.
 - This manual, or a card pointing to it at a2cogs.com/manual.
 
-A finished card ships with firmware on it, and later versions arrive over the air from the CoGS menu. Chapter 13 covers updating, including the USB recovery flash.
+A finished card ships with firmware on it, and later versions arrive over the air from the CoGS menu. Chapter 13 covers updating.
 
 ## Before you install
 
@@ -106,7 +108,7 @@ Handle the card by its edges.
 
 # Quick Start
 
-This chapter takes a new card from the box to a running disk image. It assumes an Apple IIGS. The differences on an Apple //e or ][+ are noted where they occur. Read Chapter 1 first if you have not.
+For an Apple ///, use the startup instructions in Chapter 18. This chapter covers Apple II startup. It assumes an Apple IIGS. The differences on an Apple //e or ][+ are noted where they occur. Read Chapter 1 first if you have not.
 
 ## 1. Install the card
 
@@ -170,6 +172,8 @@ The disk you booted stays set as the boot disk. The next time the computer start
 - On a IIGS, Chapter 6 (Audio) and Chapter 7 (Pictures) cover what the card can do from the GS/OS desktop. Wait about ten seconds after the Finder appears, then open **CoGS Config** with Ctrl-OpenApple-Esc.
 
 # Installing the Card
+
+For the Apple ///, use slots 1 through 4 and follow Chapter 18. Update older cards in an Apple II first (Chapter 13).
 
 The card fits any slot of an Apple ][+, Apple //e, or Apple IIGS. This chapter covers the physical installation in each machine, the Ethernet connection, the IIGS slot settings, and how to check that the computer sees the card.
 
@@ -245,7 +249,9 @@ If the menu never appears, work through Chapter 14, starting with the slot setti
 
 # The CoGS Menu
 
-Everything the card does is reached from its own menu, built into the card and shown on the Apple II's text screen. This chapter covers every screen of the menu. The menu appears when the computer starts from the card's slot and has nothing to boot, and at any time you hold M while it starts from the card. If the boot only passed through the card on its way down the slots (a IIGS with **Startup Slot** set to another card, or a //e or ][+ scanning from slot 7), the card stays quiet and lets the scan go on to the next slot; hold M for the menu there (firmware 1.32 or later). Esc on the main menu with nothing to boot also hands the boot to the next slot down. C opens the same menu. M is the CFFA3000 key, so it stays familiar if you move off that card. If you keep both, start from the CFFA and hold M for that menu. Start from CoGS and hold C, and M stays with the CFFA. On a IIGS the same pages are also in **CoGS Config** after the Finder is up (Chapter 9).
+On the Apple /// the Main Menu groups **Browse Disks**, **Disk Drives** and **Disk Source** under **SOS disks**. Press **R** for Printing. Chapter 18 covers the startup keys and which settings the card shares with the Apple II.
+
+The rest of this chapter describes the Apple II menu. The menu appears when the computer starts from the card's slot and has nothing to boot, and at any time you hold M while it starts from the card. If the boot only passed through the card on its way down the slots (a IIGS with **Startup Slot** set to another card, or a //e or ][+ scanning from slot 7), the card stays quiet and lets the scan go on to the next slot; hold M for the menu there (firmware 1.32 or later). Esc on the main menu with nothing to boot also hands the boot to the next slot down. C opens the same menu. M is the CFFA3000 key, so it stays familiar if you move off that card. If you keep both, start from the CFFA and hold M for that menu. Start from CoGS and hold C, and M stays with the CFFA. On a IIGS the same pages are also in **CoGS Config** after the Finder is up (Chapter 9).
 
 ![The main menu at startup, from the card's ROM](https://a2cogs.com/docs/img/shots/rom/01-rom-main-menu.png){width=80%}
 
@@ -346,7 +352,7 @@ C opens the copy of the whole catalog that Image Manager keeps on your own compu
 
 Y opens your share's folders as categories when the share offers them (Image Manager does; Chapter 10), numbered 1 through 9, then 0, X, Z, with All A-Z and Find below. A share without folders opens as the plain A-Z list.
 
-Inside a list, Up and Down move, N and P turn the page, G jumps to a page, L finds. Return on a B row makes it the boot disk. The footer says boot on those rows and mnt when the row has no B (Return still will not boot a data disk). A digit 1 through 8 (1 through 4 on an 8-bit host, or in slot 3) mounts that disk image on that drive without changing the boot disk. 0 unmounts the selected image from whichever drive it is on. V shows box art when the row has a V (IIGS).
+Inside a list, Up and Down move, N and P turn the page, G jumps to a page, L finds. Return on a B row makes it the boot disk. The footer says boot on those rows and mnt when the row has no B (Return still will not boot a data disk). A digit 1 through 8 (1 through 4 in slot 3) mounts that disk image on that drive without changing the boot disk. 0 unmounts the selected image from whichever drive it is on. V shows box art when the row has a V (IIGS).
 
 Marks sit on the right of the row, in this order: size, then 8b or Dn, then a bundle tag, then V, then B. A B means the disk image boots. An 8b mark is 8-bit software. A Dn mark means that disk image is already on drive n (it paints over 8b). The bundle tag says the title lives inside a larger collection image: TR is a Total Replay title, MC a title on one of the MECC volumes, HD a title inside some other collection (a hard disk image of a series, a compilation). The mount is the parent image, so Dn can appear on every row of one bundle at once. A row reads `800K 8b TR B`, `32M D1 MC B`, or `32M HD B`. A standalone disk image has no tag. Chapter 5, *Reading the catalog*, has the full table of marks and what Return does on each kind of row.
 
@@ -432,11 +438,13 @@ The top line of the About page shows the card's ID, eight characters derived fro
 
 ![Factory Reset](https://a2cogs.com/docs/img/shots/rom/21-factory-reset.png){width=80%}
 
-X from the main menu, then Y to confirm. This clears saved Wi-Fi, clock prefs, boot and mount URLs, the recent-disk list, and all four Image/Audio Source slots. Browse goes back to a2cogs.com. Favorites stay; A on the Favorites page empties that list. It does not reflash the Pico and it does not change the firmware. There is no undo other than joining the network and mounting disks again.
+X from the main menu, then Y to confirm. This clears saved Wi-Fi, clock prefs, boot and mount URLs, the recent-disk list, and all four Image/Audio Source slots. Browse goes back to a2cogs.com. Favorites stay; A on the Favorites page removes the entries shown for the current computer. It does not reflash the Pico and it does not change the firmware. There is no undo other than joining the network and mounting disks again.
 
 # Disks
 
 The card presents itself to the Apple II as a disk controller with several drives. Each drive holds a disk image that the card fetches over the network, block by block, as the computer reads it. This chapter covers where disk images come from, how to mount and boot them, how several drives work at once, and how writing to a disk works.
+
+For the Apple /// catalog and the two SOS drives, see Chapter 18. The disk names and boot instructions below apply to the Apple II.
 
 ## Where disk images come from
 
@@ -995,6 +1003,10 @@ The **File Types** row at the top of the window lists what the share accepts: `.
 
 The sidebar lists the library by kind (All, Disk Images, Audio, Pictures) and then your folders, as they are on disk. Click one to see only that part; the card always gets the whole library as one A-Z list per kind. If two disk images in different folders would show the same name, the one in the subfolder gets the folder in parentheses on the Apple II, so "Work Disk" and "Work Disk (Project 17)" stay apart. Find on the card matches folder names too.
 
+## Your disks on the Apple ///
+
+Put SOS images in a top-level folder named `iii` (lowercase). Share the library's root address. On the Apple ///, press **7** for **Disk Source** to set that address, then use **3 Browse Disks** and **Y Your source**. The Apple II **CoGS Catalog Local R/W** copy doesn't supply SOS disks. To save your work, enable writes and mount a data disk on D2, or boot a writable SOS copy on D1 (Chapter 18).
+
 ## Your folders on the Apple II
 
 Your folders can be categories on the Apple II. Press Y on any Browse hub and Your source opens on them, one row per folder with a count, then **All A-Z** and **Find by name**. Rows are numbered 1 through 9, then 0, X, Z; the number opens the row, Return opens the highlighted one. A folder lists everything in it and below it, flattened, so `Utilities/Project 17/Disk 1` sits under Utilities. Only folders that hold that kind of file appear, so a folder of pictures is on the Pictures hub and not the Disks hub. Esc from a list returns to your folders; Esc again returns to the a2cogs.com hub.
@@ -1203,7 +1215,9 @@ Any HTTP or HTTPS server that supports range requests can host files the card al
 
 # CoGS Web
 
-CoGS Web is a web browser for the Apple IIGS. It needs a CoGS card. The card fetches a page over Wi-Fi or Ethernet, reads its HTML and style sheets, lays it out with the IIGS's own fonts and draws it. The IIGS shows the result and sends back your keys and clicks.
+For the Apple ///, see *CoGS Web for SOS* below. Chapter 18 explains how to start the card on that machine.
+
+The GS/OS edition of CoGS Web runs on the Apple IIGS. It needs a CoGS card. The card fetches a page over Wi-Fi or Ethernet, reads its HTML and style sheets, lays it out with the IIGS's own fonts and draws it. The IIGS shows the result and sends back your keys and clicks.
 
 This chapter describes version 1.03 of the program. A second program, CoGS Web 8-bit, runs on an Apple IIe and on a IIGS in its 8-bit mode. It is described under *CoGS Web 8-bit* at the end of the chapter.
 
@@ -1408,6 +1422,14 @@ Return on a text box, or G, asks for a line at the foot of the screen. Return se
 The 8-bit program does not save files to disk. A link to a zip or a disk image opens the page about the file, and the browser says it can't save it.
 
 The same disk runs on a IIGS in its 8-bit mode. There it starts in small text with pictures in dots, which the IIGS's RGB monitor shows cleanly, and M brings the color back.
+
+## CoGS Web for SOS
+
+On the Apple ///, press **3** for **Browse Disks**, then **F** for Featured. Select **CoGS Web** and press Return twice. It starts as a native SOS program.
+
+Press **G** to enter an address. **Control-L** swaps the case of the letters you type. Tab selects the next link, **P** the previous one. Press Return to follow a link and **B** to go back. Space advances one screen and **U** goes back one screen.
+
+The browser opens in 280 by 192 color. **W** switches to 560 by 192 monochrome and back. **?** lists the keys. **Q** returns to the CoGS menu. This edition doesn't download files to disk or run JavaScript.
 
 ## Music
 
@@ -1690,52 +1712,52 @@ Mute is kept in a file named `CCM.PREFS` on the program's disk. The card streams
 
 # Updating the Firmware
 
-The card's firmware can be updated from the card's own menu over the network, or by copying a file to the card over USB. This chapter covers both, and how to see which version is installed.
-
-Settings survive an update. The saved network, disk image and media sources, boot volume, and extra mounts stay.
+Update the standard CoGS slot card over the network. Your network settings and drive assignments stay on the card. For MegaFlash, use Chapter 16 instead.
 
 ## Finding the installed version
 
-From the card menu or **CoGS Config**, press 0 for **About / Update**. The first status line is the firmware version and its date.
+Press **0** for **About / Update** in the startup menu or in **CoGS Config** on a IIGS. The page shows the firmware version and date.
 
 ![About and Update](https://a2cogs.com/docs/img/shots/rom/19-about-update.png){width=80%}
 
+## Choosing a version
+
+**Before moving the card to an Apple ///**, install 1.55 in the Apple II if the card has older firmware. If the installed version is **1.31 or older**, install **1.42** first. The older updater doesn't have room for 1.55. Finish the restart and check that About shows 1.42, then repeat the steps below for 1.55. From **1.32 or later**, select 1.55 directly.
+
 ## Updating from the menu
 
-You need a live network.
-
-1. On **About / Update**, press U.
-2. The card fetches the list from a2cogs.com.
-3. Pick a version and Return. The card downloads the firmware, writes it, and restarts.
+1. Join the network. In **About / Update**, press **U**.
+2. Highlight the version you need. Press Return for details and Return again to install. Esc cancels during the download.
+3. Wait for the download and verification. **Update staged and verified** means the card is about to restart and install the update. The menu stops responding during installation.
+4. Leave the power on for at least **15 seconds** after that message. If the LED is still flickering, wait until it stops. Then turn the computer off and back on. Control-Reset won't do.
+5. Reopen **About / Update** and check the installed version.
 
 ![Firmware update list](https://a2cogs.com/docs/img/shots/rom/20-firmware-update-list.png){width=80%}
 
-Stay on that page until it tells you to restart the Apple II. A typical update is a few seconds of download and a short write. Esc cancels before the write starts.
+Turn both computers off and unplug them before moving the card. Force the menu on the first start in the other computer and choose a compatible disk. Both use the same D1 (Chapter 18).
 
-A card on firmware 1.31 or older takes 1.54 in two steps, because 1.50 and later are larger than the room those versions set aside for an update. Pick 1.42 in the list, let the card restart, then open the list again and pick 1.54. A card on 1.32 or later goes straight to 1.54.
+## Updating on the Apple ///
 
-The in-menu list is the published builds. A bench build that is not on a2cogs.com will not appear here. Use USB for those.
-
-## Updating over USB
-
-1. Write to info@a2cogs.com for a recovery file, `cogs-<version>.uf2`.
-2. The first time a Pico has ever been flashed, hold the **BOOTSEL** button on the Pico while you plug USB into a computer. A drive named `RP2350` appears. Copy the UF2 onto it. The drive closes and the card restarts.
-3. After that first flash, you do not need BOOTSEL. The in-menu updater is the usual path. If the menu updater cannot run, hold BOOTSEL again and copy the UF2 the same way.
-
-> **Warning.**
-> Flash only a file made for the CoGS card. A file for another board uses a different bus map and the Apple II will not see the card.
+Once 1.55 is installed, you can update from the Apple ///. The menu hides versions before 1.55 because they can't start the Apple ///. The Apple II still lists older versions when available. If you install one there, update again before moving back. See [firmware notes](https://a2cogs.com/firmware/) for the changes in each version.
 
 ## If an update fails
 
-The card is still the previous firmware if the write never started. Try the menu updater once more after a power cycle.
-
-If the card no longer answers the Apple II after a write, recover with USB and BOOTSEL. Copy a known-good UF2 (see step 1 above for where to get one). Settings in flash usually survive. If they do not, join Wi-Fi and mount disks again (Chapter 2).
-
-A failed download (network drop) does not reflash. Restart the GS and the card, then retry.
+If the download or verification fails before installation, the previous firmware stays in place. Check the connection and follow the restart directions on the screen. If the menu won't open or the installed version is blank after restarting, write to info@a2cogs.com with the computer model and the last message you saw.
 
 # Troubleshooting
 
 This chapter lists the problems you are most likely to meet, what causes them, and what to do. Start with the first section, which covers the checks that solve most problems.
+
+## Apple /// startup and printing
+
+| Symptom | What to check |
+|:---|:---|
+| `RETRY` with Apple's original ROM | Leave the CoGS startup floppy in the internal drive. Hold Solid Apple at startup for the menu. See [startup options](https://a2cogs.com/iii/#boot). |
+| The card just came from an Apple II and won't start SOS | Check for firmware 1.55 or later on the Apple II. Force the menu on the Apple /// (Solid Apple with the floppy or Space with SOSHDBoot). Replace the Apple II disk on D1 with an SOS startup disk. |
+| A document won't save | Use a writable SOS disk on D2, named `.PB2` in SOS. A program that writes to D1 needs its own writable startup image. See Chapter 18. |
+| The test page works but Writer won't print | The card sends the test page. Boot the Writer disk with the CoGS `.PRINTER` driver, and check that Printing is on (Chapter 17). |
+
+: Apple /// checks
 
 ## First checks
 
@@ -1751,7 +1773,7 @@ This chapter lists the problems you are most likely to meet, what causes them, a
 |:-------------|:-----------|
 | IIGS starts from another slot | Set **Your Card** and **Startup Slot**. Restart. |
 | No menu when you hold M or C | Reseat the card. Confirm the slot number. Try `PR#n` on a //e. |
-| Menu appears, About shows no version | Power cycle the computer. If it stays blank, recover firmware over USB (Chapter 13). |
+| Menu appears, About shows no version | Power cycle the computer. If it stays blank, see Chapter 13 for help. |
 | GS/OS desktop, no CoGS drives | The boot disk is not the card, or the mounts are empty. Hold M, check Disk Drives. |
 | AppleSqueezer: Startup = ROM Disk stops booting the SD | Slot 5 is set to Your Card. Set it back to Smart Port and move CoGS to another slot. See "AppleSqueezer with an SD card". |
 | AppleSqueezer: booted from CoGS, only the first SD partition shows | The boot disk needs `ASSDDriver`. The streamed disks have it since 2026-10-29; for your own disk, copy it from cogsutil. |
@@ -1759,8 +1781,6 @@ This chapter lists the problems you are most likely to meet, what causes them, a
 | Garbage on the screen after a quick off and on | Power off, count to five, power on. A very short power cycle does not give the computer's memory or the card time to restart, most visibly on a //e. |
 
 : Card not seen
-
-A finished card ships with firmware. If the Pico has been reflashed, it needs the radio build UF2 (Chapter 13) before any of the above can work.
 
 ## The card cannot join Wi-Fi
 
@@ -1788,8 +1808,8 @@ If a2cogs.com is blocked on your LAN, set **Image/Audio Source** to a local shar
 | Same disk image on two drives | Clear one. The card will not mount a duplicate. |
 | Browse says "Same name as drive 3" | Another drive already holds a disk with that volume name, maybe the same image from a different source. Clear that drive (X on Disk Drives) and pick again. Firmware 1.41 or later; before that GS/OS asked you to rename one of them. |
 | GS/OS "can't read" a disk you just mounted while music plays and a network program is connected | Fixed in firmware 1.41. The card ran out of buffers with the radio, a Marinetti connection and the boot disk all holding one. Update from About / Update. On older firmware, stop the music or mount before connecting. |
-| Saving to a disk on your share sometimes ends in I/O ERROR, or you read old data after a save or a change of disk | Update to 1.54. Older firmware could mix up a read and a write or use a reply for the previous disk. Check the saved file against a good copy. |
-| ProDOS 8 stops at the Monitor on an Apple //e during startup, sometimes with `2885-` or `2886-` and a `*` | Update to 1.54. If you can't get to the menu, turn the computer off and on and try again. |
+| Saving to a disk on your share sometimes ends in I/O ERROR, or you read old data after a save or a change of disk | Update to 1.55. Older firmware could mix up a read and a write or use a reply for the previous disk. Check the saved file against a good copy. |
+| ProDOS 8 stops at the Monitor on an Apple //e during startup, sometimes with `2885-` or `2886-` and a `*` | Update to 1.55. If you can't get to the menu, turn the computer off and on and try again. |
 | 8-bit machine, GS title | Use the 8-bit list, or a title marked 8b. |
 | CoGS Web 8-bit stops at a screen that says the IIe has 64K, or shows text with every second letter missing | The program needs 128K, which is the Extended 80-Column Card in the auxiliary slot. With the power off, check that the card is the extended one and is pressed down into its slot. Chapter 11 has more. |
 | IIGS: `system error $0201` and a Restart button while GS/OS is starting | The computer has less memory than GS/OS needs, which is 1 MB at the least. The card is working. Hold M through power-on and boot an 8-bit disk such as Total Replay, or add a memory card. Chapter 5 lists what each kind of disk needs. |
@@ -1868,7 +1888,7 @@ Open **Printing** (R on the card's menu) and press T for a test page. If it prin
 | `PR#n` prints, and nothing shows on the screen | That is how the card's printer works. Type `PR#0` to get the screen back. |
 | A few lines of text do not print right away | The card holds a page of text for a minute in case more is coming. A form feed sends it at once. |
 | A GS/OS program says no printer is picked | Pick one on the Printing page. GS/OS and the card's menu share the same printer. |
-| Only ImageWriter works | Update to 1.54 and replace the port driver with `Harmonie/CoGS.Card` from cogsutil. For Harmonie, copy both files for your driver and choose Internal rendering. |
+| Only ImageWriter works | Update to 1.55 and replace the port driver with `Harmonie/CoGS.Card` from cogsutil. For Harmonie, copy both files for your driver and choose Internal rendering. |
 | LaserWriter says `No network-not supported` | Click OK. CoGS.Card prints without AppleTalk. |
 | `The print job was not confirmed.` | Check the printer before printing again. It may have received the job. |
 | Print Shop GS says its disk is write protected | The catalog's disk cannot be written to. It is set up for the card in slot 7 (Chapter 17). |
@@ -1904,12 +1924,12 @@ These are the lines you will see most often.
 
 | Item | Specification |
 |:----------|:------------------------------------|
-| Host computers | Apple ][+, Apple //e, Apple IIGS. Any slot 1 to 7 |
+| Host computers | Apple ][+, Apple //e, Apple IIGS (slots 1 to 7). Apple /// (slots 1 to 4, firmware 1.55 or later) |
 | Processor | Raspberry Pi Pico 2 W (RP2350, 200 MHz, 520 KB SRAM, 4 MB flash) |
 | Wi-Fi | 802.11n, 2.4 GHz. WPA2 and WPA2/WPA3 mixed. WPA3-only will not join |
 | Ethernet | 10/100BASE-T, RJ45 (W5500) |
 | Bus interface | Three 74LVC245 transceivers, sixteen I/O registers, slot and shared ROM |
-| Update | Over the network from the card menu, or USB (UF2) |
+| Update | About / Update over the network. Apple /// requires 1.55 or later |
 
 : Card specifications
 
@@ -1917,10 +1937,10 @@ These are the lines you will see most often.
 
 | Item | Specification |
 |:----------|:------------------------------------|
-| Interface presented | SmartPort / ProDOS block device |
+| Interface presented | SmartPort / ProDOS block device. SOS via its block driver |
 | Disk image formats | 2MG, ProDOS-order PO and HDV |
 | Volume size | Up to 32 MB per disk image |
-| Drives | Eight units. Four in slot 3, and four on an 8-bit host |
+| Drives | Apple II: eight units, four in slot 3. SOS: two, `.PROFILE` and `.PB2` |
 | Sources | a2cogs.com catalog, any HTTP(S) server with range requests, Image Manager |
 
 : Disk specifications
@@ -1930,6 +1950,7 @@ These are the lines you will see most often.
 | Item | Specification |
 |:----------|:------------------------------------|
 | Printers | Network printers that take AirPrint (IPP with Apple Raster), found by Bonjour or by address |
+| SOS | Text printing preview on Apple Writer and Business BASIC test disks with the CoGS `.PRINTER` driver |
 | ProDOS 8 | ImageWriter II on a Super Serial Card in the card's slot |
 | GS/OS | `CoGS.Card` port with CoGS Native, ImageWriter, LaserWriter (System 6.0.4), LaserJet III, DeskJet 560C or Epson LQ |
 | Page | US Letter or A4. ImageWriter draws at 300 dpi. CoGS Native offers up to 1200 dpi. Actual resolution and color depend on the printer. DeskJet 560C and Epson LQ also support US Legal |
@@ -1957,7 +1978,7 @@ These are the lines you will see most often.
 
 An Apple IIc has no slots, so a CoGS card cannot go in one. MegaFlash is a board that fits inside the IIc and carries a Raspberry Pi Pico 2 W, the same processor and Wi-Fi radio the CoGS card has. CoGS for MegaFlash is firmware for that Pico. It adds the CoGS menu, the disk catalog and CoGS Web to the IIc. MegaFlash's flash drives, boot menu, control panel and clock are still available.
 
-This chapter covers what is different on a IIc. The rest of the manual is written for the CoGS card. Where another chapter says the card, read MegaFlash.
+This chapter covers what is different on a IIc. The rest of the manual is written for the CoGS card. The Apple /// instructions in Chapter 18 don't apply to MegaFlash.
 
 | Chapter | On a IIc |
 |:--------|:---------|
@@ -1977,7 +1998,6 @@ This chapter covers what is different on a IIc. The rest of the manual is writte
 - An Apple IIc or IIc Plus with a MegaFlash board installed and working. MegaFlash needs its own ROM chip in the IIc. If the IIc has a ROMX in the ROM socket, the MegaFlash ROM chip has to go in instead.
 - A Raspberry Pi Pico 2 W on the board. The firmware does not run on the older Pico W.
 - A Wi-Fi network on 2.4 GHz and its password. Wi-Fi joins WPA2 and WPA2/WPA3 mixed networks. A WPA3-only network will not join. MegaFlash has no Ethernet port, so Wi-Fi is the only way onto the network.
-- A computer and a Micro-USB cable, for the one-time first install. The Pico's socket is Micro-USB. The other end is USB-A or USB-C, whichever your computer has. The cable has to carry data. One that only charges will not work.
 - The unlock code from your order email.
 
 ## What changes from the stock MegaFlash firmware
@@ -1992,17 +2012,7 @@ CoGS for MegaFlash replaces the firmware the board came with. The flash drives a
 
 ## Installing the firmware
 
-The firmware is one file, `cogs-megaflash-1.51.uf2`, sent by email after an order. The same email has your unlock code. The file is copied from your computer to the Pico on the MegaFlash board over a Micro-USB cable.
-
-1. Switch the IIc off, open the case and fold the keyboard over so you can reach the Pico on the MegaFlash board. The board can stay where it is.
-2. Hold down the white BOOTSEL button on the Pico. While holding it, plug the Micro-USB cable into the Pico and the other end into your computer. Wait a few seconds and let go.
-3. A drive named `RP2350` appears on the computer. If the drive is named `RPI-RP2`, stop. That board has a Pico W, and this firmware is not for it.
-4. Copy the uf2 file to the `RP2350` drive. The drive goes away by itself when the copy is done.
-5. Unplug the cable and close the IIc.
-
-If no drive appears, try the steps again with the button held down before the cable goes in. If there is still no drive, the cable is the likely cause. Many Micro-USB cables only charge and carry no data.
-
-This is the only time the USB cable is needed. Later versions install from the CoGS menu.
+Use the installation instructions supplied with your MegaFlash order. Keep the IIc off while installing the firmware. The firmware for the standard CoGS slot card won't work on MegaFlash. For later updates, use the MegaFlash menu as described under *Updating* below.
 
 ## Unlocking
 
@@ -2025,7 +2035,7 @@ The firmware is locked until it has been unlocked once with the code from your o
 4. The page says "Checking the code with a2cogs.com." for a few seconds, then "Unlocked."
 5. Press Return. The CoGS menu opens.
 
-The board is now registered with a2cogs.com, and the code will not unlock any other board. It does not ask again after a firmware update or after the uf2 file is installed again. Keep the order email. If MegaFlash's settings are ever erased, the same code unlocks the same board again.
+The board is now registered with a2cogs.com, and the code will not unlock any other board. It does not ask again after an update or a reinstall. Keep the order email. If MegaFlash's settings are ever erased, the same code unlocks the same board again.
 
 Esc on the Unlock page starts the IIc from its own disk drive for that one power-on.
 
@@ -2217,11 +2227,9 @@ Wi-Fi settings, MegaFlash settings and every drive are kept, and the board stays
 
 About / Update shows the version. A firmware file for the CoGS card does not run on MegaFlash, and the list on this page holds MegaFlash versions only.
 
-If the menu will not open at all, install the uf2 file over USB again, as in *Installing the firmware*.
-
 ## If something goes wrong
 
-**No `RP2350` drive appears on the computer.** Hold the BOOTSEL button down before the cable goes in and keep it down for a few seconds after. If there is still no drive, use another Micro-USB cable. A cable that only charges carries no data.
+**The menu won't open.** Check the installation instructions supplied with your order or write to info@a2cogs.com.
 
 **"Invalid code."** a2cogs.com does not know that code. The code has no I, L, O or U, and a 0 in it is a zero. Check it against the order email and press Return to type it again.
 
@@ -2256,6 +2264,24 @@ It also saves the screen. From CoGS Config on a IIGS you print the screen that w
 - A CoGS card joined to a network. ImageWriter and screenshots need firmware 1.52 or later. The other GS/OS drivers need 1.54 and the new `CoGS.Card` file. Update the card first (Chapter 13).
 - A printer on the same network that takes AirPrint. Most network printers sold in the last ten years do. A printer that works only with a driver from its maker does not.
 - For printing from GS/OS, the printing files on your boot disk. The CoGS boot disks have them. *Printing from GS/OS* below lists them for a disk of your own.
+
+## Printing text from the Apple ///
+
+On an Apple /// with firmware 1.55 or later, press **R** for **Printing** in the Main Menu. Press **F** to find an AirPrint printer and select it by number, or **S** to enter its IPv4 address. Choosing a printer turns printing on. If it's already selected but off, press **O**. The card remembers the same printer in either computer.
+
+Press **T** to send a test page directly from the card. You don't need an SOS disk for that. Paper choices on the Apple /// are Auto, US Letter and A4. A saved GS/OS DJ/LQ Legal setting reads as Auto here until you change Paper.
+
+[SOS text printing](https://a2cogs.com/iii/#printing) is in preview. The examples below require an Apple Writer or Business BASIC test disk with the CoGS `.PRINTER` driver on D1. These disks aren't available for download. The regular catalog disks don't include the driver.
+
+In Apple Writer, type a line, press Control-P, type `NP` and press Return. In Business BASIC, enter these lines and type `RUN`:
+
+```
+10 OPEN #1, ".PRINTER"
+20 PRINT #1;"HELLO"
+30 CLOSE #1
+```
+
+These programs send text only. The test page and the SOS driver have been checked in emulation. The remaining instructions in this chapter cover the Apple II.
 
 ## Picking a printer
 
@@ -2438,6 +2464,73 @@ The Screenshot page is in the CoGS Config desk accessory, so it needs a IIGS run
 
 If you press T while the printer is still working on the page before, the Printing page can take up to about 20 seconds to answer the next key. The card is waiting for the printer to accept the new page.
 
+# CoGS on the Apple ///
+
+Firmware 1.55 lets the standard CoGS slot card start SOS over the network. The card recognizes an Apple II or a native Apple /// at startup. You use the same firmware in both computers. There's no separate registration for the Apple ///.
+
+The card keeps its drive assignments when you move it. Start with the menu key for your ROM so you can choose an SOS disk.
+
+## Moving the card
+
+1. If the card has older firmware, update it **in the Apple II** first. Press **0** for **About / Update**, then **U**. On 1.31 or earlier, install 1.42 first. Follow Chapter 13 through the restart after each update. Check that About shows 1.55 before moving the card.
+2. Turn both computers off and unplug them. Install the card in a free Apple /// slot, 1 through 4. Check the orientation before applying power (Chapter 1).
+3. Force the menu on the first start, using the key for your ROM below. The drives stay with the card. An Apple II disk can still be on D1 even though Browse now lists Apple /// software. Check **6 Disk Drives** and choose an SOS startup disk for D1.
+
+When moving back, turn both machines off and unplug them again. Hold **M** as the Apple II starts from CoGS and choose an Apple II disk. Check D2 as well. Drives above D2 stay saved while the card is in the Apple ///.
+
+## Starting the Apple ///
+
+**Apple's original ROM.** Get the [CoGS startup floppy and instructions](https://a2cogs.com/iii/#boot). Write `cogs-iii.dsk` to a floppy and leave it in the internal drive, even after choosing a network disk. With the drive empty you can get `RETRY`. Hold **Solid Apple** at power-on for the menu. Release it when the menu appears.
+
+**Rob Justice's SOSHDBoot ROM.** This optional replacement ROM starts from the slot without a floppy. Hold **Space** at power-on for the menu and release it when the menu appears.
+
+With either ROM, an empty CoGS D1 opens the menu. Once you've picked a working D1, a normal start boots it. Allow time for Wi-Fi to join. **Esc** at the Main Menu restarts the Apple ///.
+
+## Joining Wi-Fi and typing
+
+If the card already has your network saved, you don't need to enter it again. Otherwise press **1** for **Wi-Fi/Network**, then Return to scan. Pick your network by number and type the password. **Control-V** shows or hides it. Press Return to join, then Esc to return to the menu.
+
+In a text field, `abc` or `ABC` tells you how the next letter will appear. With Alpha Lock off, type normally for lowercase. Shift or Alpha Lock gives capitals. **Control-L** swaps upper and lowercase for the letters you type next. Press it again to switch back. **Control-X** clears the field. These are menu keys. In Apple Writer, Control-L loads a document.
+
+## Choosing an SOS disk
+
+Press **3** for **Browse Disks**, then **F** for **Featured** or **L** for **Find by name**. The catalog and search are for the Apple ///. Try **B** for Business or **P** for Programming. The A-Z count includes collection menus, so it can be higher than the number of titles.
+
+Select a program and press Return to put it on D1. Check the disk name and any advice about saving. Press Return again to boot. A program listed separately on a collection disk starts directly. Choose the collection's own row if you want its menu.
+
+**Recent** and **Favorites** show shortcuts for the machine you're using. Both machines share the space for those lists. A shortcut to a program on a collection remembers which program to start.
+
+## Saving your work
+
+SOS calls CoGS D1 `.PROFILE` and D2 `.PB2`. The names `.D1` and `.D2` still mean floppy drives. The catalog is read-only. Here's how to keep Apple Writer on D1 and save a document on D2.
+
+1. Put a formatted SOS disk image with the volume name `WORK` in a folder named `iii` at the top of your CoGS Image Manager library. Use lowercase for the folder name so shortcuts appear on the Apple ///. Turn on **Writable** in Image Manager (Chapter 10).
+2. In the CoGS menu press **7** for **Disk Source**, then **D**. Enter the share's root address, including its port. Don't add `iii` to the address.
+3. Press Esc, then **3** and **Y** for **Your source**. Open the folder and select WORK. Check for **Writable**, then press **2** to mount it on D2. Return on a data disk shows help.
+4. Press Esc back to the catalog. Choose Apple Writer /// from Featured and press Return twice. Type your document. Press **Control-S** and enter `/WORK/HELLO`. To read it later, press **Control-L** in Writer and enter the same name.
+
+Some programs save only on their startup disk. Put a writable copy of the SOS startup image in `iii`. In **Your source**, press **1** on that copy, then Esc back to the Main Menu and Esc again to restart. Use a disk prepared for SOS hard disk startup. A raw floppy image won't do, and Image Manager's Apple II boot check can't tell you whether a disk starts SOS.
+
+## Setting the time
+
+Press **9** for **Clock & Time**. **O** sets the offset from UTC for both computers. **A** switches **Use network time in SOS** on or off without changing the IIGS auto-sync setting. CoGS SOS disks with clock support use network time when it's available and enabled. Otherwise SOS uses its own clock. CoGS doesn't set the Apple /// battery clock.
+
+## Browsing the web and printing
+
+Choose **CoGS Web** in Featured for the native SOS browser. Press **G** to type an address or **?** for keys. Chapter 11 covers the display modes.
+
+Press **R** on the Main Menu to set up a printer. The card can send a test page without SOS. [SOS text printing](https://a2cogs.com/iii/#printing) is in preview. The examples in Chapter 17 require special test disks with a CoGS `.PRINTER` driver. The catalog editions don't include it.
+
+## Returning to the menu
+
+Save first. Reset ends the program. In Apple Writer and Business BASIC:
+
+1. Press Control-Reset and release both keys.
+2. Wait for `Insert startup disk; press CTRL-RESET`. With Apple's ROM, leave the CoGS floppy in place.
+3. Hold **Solid Apple** with Apple's ROM or **Space** with SOSHDBoot. Press Control-Reset again. Release Reset and Control, then release the held key when the menu appears.
+
+For example, if Writer is on D1 and BASIC on D2, press **6** for **Disk Drives**. Move down to D2 and press **1** to swap the disks. Check that D1 now shows BASIC. Press Esc twice to start it.
+
 # Appendix A. Credits and Licenses
 ## The CoGS project
 
@@ -2456,6 +2549,10 @@ The bus interface follows the A2Pico design: firmware library by Oliver Schmidt 
 | pico-sdk, lwIP, mbedTLS, minimp3 | Raspberry Pi, the lwIP project, Arm, Lion | BSD-3, BSD-3, Apache-2.0, CC0 |
 
 : Included software
+
+## Apple /// startup
+
+The Apple /// startup floppy and the SOS hard disk startup code use Rob Justice's SOSHDBoot. See [Apple /// startup options](https://a2cogs.com/iii/#boot).
 
 ## Catalog content
 
